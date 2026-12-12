@@ -24,7 +24,7 @@ function copyDir(src, dest) {
   fs.mkdirSync(dest, { recursive: true });
   const entries = fs.readdirSync(src, { withFileTypes: true });
 
-  for (let entry of entries) {
+  for (const entry of entries) {
     const srcPath = path.join(src, entry.name);
     const destPath = path.join(dest, entry.name);
 
@@ -36,7 +36,7 @@ function copyDir(src, dest) {
   }
 }
 
-console.log("🚀 Starting Cross-Platform Build Copy...");
+console.log('🚀 Starting Pure Web JS Engine Build Copy...');
 const rootFiles = [
   'index.html',
   'main.js',
@@ -45,21 +45,21 @@ const rootFiles = [
   'vite.config.js',
   'server.js',
   'network.config.js',
+  'sw.js',
+  'favicon.ico',
   'README.md',
   '.env.example',
   'assets',
   'shaders',
-  'include',
   'src',
-  'examples',
   'maps',
-  'docs'
+  'api'
 ];
 
 try {
   copyFolderRecursiveSync(rootFiles, 'dist');
-  console.log("✅ Cross-Platform Build Copy Succeeded! All files copied to /dist.");
+  console.log('✅ Web JS Build Copy Succeeded! All files copied to /dist.');
 } catch (err) {
-  console.error("❌ Build Copy Failed:", err);
+  console.error('❌ Build Copy Failed:', err);
   process.exit(1);
 }

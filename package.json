@@ -1,14 +1,14 @@
 {
   "name": "killer",
   "version": "1.0.0",
-  "description": "Source: C++, Render: Filament, Physics: custom, ammo, jolt. Killer is multiplatform game/app engine.",
+  "description": "Pure Web JavaScript (WebGL2) 3D game & showcase engine organized by Single Responsibility Principle.",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node build.js",
-    "lint": "echo 'No TS/React linting needed for pure C/C++ & Native JS project'"
+    "lint": "find src api maps -name '*.js' -print0 | xargs -0 -n1 node --check && node --check main.js server.js build.js physics-worker.js network.config.js vite.config.js sw.js"
   },
   "dependencies": {
     "ws": "^8.16.0"

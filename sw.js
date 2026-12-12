@@ -5,7 +5,7 @@
  * Increment this version number when assets or code are updated to automatically
  * flush the client browser's stale cache and fetch fresh copies.
  */
-var cacheVersion = 205;
+var cacheVersion = 206;
 var prefix = 'moba-assets-cache-v';
 var cacheName = prefix + cacheVersion;
 
@@ -40,11 +40,10 @@ self.addEventListener('fetch', function(event) {
   const url = event.request.url.toLowerCase();
   
   // High-performance selective caching rules for heavy static web assets:
-  // .glb models, .mp3 music files, and .wasm binaries.
+  // .glb/.gltf models and .mp3 music files.
   const isCacheableAsset = url.endsWith('.glb') || 
                            url.endsWith('.gltf') ||
                            url.endsWith('.mp3') || 
-                           url.endsWith('.wasm') || 
                            url.includes('/assets/audio/') ||
                            url.includes('/assets/models/');
 

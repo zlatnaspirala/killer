@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Killer</title>
-    <meta name="description" content="High-performance C++ & WebAssembly 3D engine sandbox with custom physics, FPS arena, dynamic sliding puzzle, 3D Plinko, Roulette wheel, 3D real-physics Bingo, Retro 3D Arcade Pong, and MOBA Forest of Hollow Blood with multiplayer lobby, creep AI, and custom hero classes." />
+    <meta name="description" content="Pure Web JavaScript WebGL2 3D engine organized by Single Responsibility Principle with modular PBR shaders, worker physics, FPS arena, dynamic sliding puzzle, 3D Plinko, Roulette wheel, 3D Bingo, Retro 3D Pong, and MOBA Forest of Hollow Blood." />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -38,22 +38,6 @@
         <button class="tab-btn" data-tab="status">
           <span class="tab-icon">📊</span>
           <span>Status</span>
-        </button>
-        <button class="tab-btn" data-tab="live-editor">
-          <span class="tab-icon">⚡</span>
-          <span>C++ Source &amp; Compiler</span>
-        </button>
-        <button class="tab-btn" data-tab="filament-demos">
-          <span class="tab-icon">📂</span>
-          <span>Filament Demos</span>
-        </button>
-        <button class="tab-btn" data-tab="platform-export">
-          <span class="tab-icon">🚀</span>
-          <span>WASM &amp; Export</span>
-        </button>
-        <button class="tab-btn" data-tab="headers">
-          <span class="tab-icon">📄</span>
-          <span>Headers (.hpp)</span>
         </button>
         <button class="tab-btn" data-tab="api-docs">
           <span class="tab-icon">📚</span>
@@ -147,7 +131,7 @@
             <div id="puzzle-overlay" class="puzzle-overlay-panel" style="display: none;">
               <div class="puzzle-header">
                 <div class="puzzle-title">🧩 3D SLIDING PUZZLE</div>
-                <div class="puzzle-subtitle">DYNAMIC UV SPLITTING & C++ CORE PHYSICS</div>
+                <div class="puzzle-subtitle">DYNAMIC UV SPLITTING &amp; JS PHYSICS WORKER</div>
               </div>
 
               <!-- Stats Box -->
@@ -399,7 +383,7 @@
                     <option value="cannon">📦 Cannon.js 3D Rigid Solver (Web Worker)</option>
                     <option value="rapier">⚡ Rapier 3D SIMD WASM Solver (Web Worker)</option>
                     <option value="physx">🌐 PhysX / NVIDIA Kinematic Core (Web Worker)</option>
-                    <option value="classic2d">⚡ High-Speed Analytical Solver (Web Worker)</option>
+                    <option value="classic2d">⚡ Analytical JS Micro-Solver (Web Worker)</option>
                   </select>
                   <div style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #10b981; font-size: 8px;">▼</div>
                 </div>
@@ -551,7 +535,7 @@
                   <option value="cannon">📦 Cannon.js 3D Rigid Body</option>
                   <option value="rapier">⚡ Rapier 3D WASM Solver</option>
                   <option value="physx">🌐 PhysX Kinematic Solver</option>
-                  <option value="classic2d">⚡ Filament Native Solver</option>
+                  <option value="classic2d">⚡ Analytical JS Solver (Web Worker)</option>
                 </select>
               </div>
 
@@ -1510,38 +1494,16 @@
                   <!-- Section: Core Libraries & Framework Licenses -->
                   <div class="bg-black/40 border border-slate-800/80 p-3.5 rounded-xl space-y-2.5">
                     <h3 class="text-xs font-bold text-sky-400 uppercase tracking-wider flex items-center space-x-1.5">
-                      <span>⚙️</span> <span>Core Libraries & Toolchain Licenses</span>
+                      <span>⚙️</span> <span>Graphics &amp; Engine Credits</span>
                     </h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="grid grid-cols-1 gap-2.5">
                       <div class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
                         <div class="flex items-center justify-between mb-1">
-                          <strong class="text-white text-[11px]">SDL2</strong>
-                          <span class="text-[9px] font-mono text-sky-400 bg-sky-950/80 px-1.5 py-0.5 rounded border border-sky-600/30">zlib License</span>
-                        </div>
-                        <p class="text-[10px] text-slate-400 leading-normal">
-                          Simple DirectMedia Layer hardware abstraction for windowing, controller input, and audio. Free for commercial & non-commercial use, static or dynamic linking.
-                        </p>
-                        <a href="https://www.libsdl.org/license.php" target="_blank" rel="noopener noreferrer" class="text-[9px] text-amber-400 hover:underline mt-1 inline-block">Official SDL License ↗</a>
-                      </div>
-
-                      <div class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
-                        <div class="flex items-center justify-between mb-1">
-                          <strong class="text-white text-[11px]">Emscripten Toolchain</strong>
-                          <span class="text-[9px] font-mono text-sky-400 bg-sky-950/80 px-1.5 py-0.5 rounded border border-sky-600/30">MIT / NCSA</span>
-                        </div>
-                        <p class="text-[10px] text-slate-400 leading-normal">
-                          WASM compiler translating C++17 bytecode into WebAssembly with native SDL event mapping. Dual-licensed under the MIT and University of Illinois/NCSA Open Source License.
-                        </p>
-                        <a href="https://emscripten.org" target="_blank" rel="noopener noreferrer" class="text-[9px] text-amber-400 hover:underline mt-1 inline-block">Emscripten Project ↗</a>
-                      </div>
-
-                      <div class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800 sm:col-span-2">
-                        <div class="flex items-center justify-between mb-1">
-                          <strong class="text-white text-[11px]">Google Filament</strong>
+                          <strong class="text-white text-[11px]">Filament PBR Lighting Reference</strong>
                           <span class="text-[9px] font-mono text-sky-400 bg-sky-950/80 px-1.5 py-0.5 rounded border border-sky-600/30">Apache 2.0</span>
                         </div>
                         <p class="text-[10px] text-slate-400 leading-normal">
-                          Real-time physically based rendering (PBR) engine by Google LLC. Cook-Torrance microfacet BRDF, GGX / Trowbridge-Reitz NDF, Schlick Fresnel, and metallic-roughness pipeline.
+                          Physically based rendering (PBR) mathematical models inspired by Google Filament: Cook-Torrance microfacet BRDF, GGX / Trowbridge-Reitz NDF, Schlick Fresnel, and metallic-roughness shading in pure WebGL2 GLSL.
                         </p>
                         <a href="https://github.com/google/filament" target="_blank" rel="noopener noreferrer" class="text-[9px] text-amber-400 hover:underline mt-1 inline-block">Google Filament on GitHub ↗</a>
                       </div>
@@ -1756,10 +1718,10 @@
                       <span>⚖️</span> <span>Legal Note & Trademark Notice</span>
                     </h3>
                     <p>
-                      Google Filament, SDL2, Emscripten, WebAssembly, OpenGL, WebGL, and related marks/logos are trademarks or registered trademarks of their respective owners (Google LLC, the SDL project / zlib license, the Emscripten project, the Khronos Group, etc.). These names, badges, and logos are for identification, reference, and attribution purposes only.
+                      OpenGL, WebGL, Google Filament PBR reference, and related marks/logos are trademarks or registered trademarks of their respective owners (Google LLC, the Khronos Group, etc.). These names, badges, and logos are for identification, reference, and attribution purposes only.
                     </p>
                     <p class="italic text-slate-500">
-                      This project is an independent, open source focused workbench and is not affiliated with, endorsed by, or sponsored by Google LLC, the SDL project, the Khronos Group, or any mentioned organizations.
+                      This project is an independent open-source pure Web JavaScript 3D engine and is not affiliated with, endorsed by, or sponsored by Google LLC or the Khronos Group.
                     </p>
                   </div>
                 </div>
@@ -1809,9 +1771,9 @@
                 <!-- Header Banner -->
                 <div class="fps-menu-header">
                   <div class="fps-menu-title-group">
-                    <span class="fps-badge-tag">DEMO 02 &bull; C++ NATIVE GRAPHICS</span>
+                    <span class="fps-badge-tag">DEMO 02 &bull; WEBGL2 JS ENGINE</span>
                     <h2 class="fps-menu-title">⚡ QUAKE ARENA FPS &amp; LOBBY</h2>
-                    <p class="fps-menu-sub">Fast-Paced Arena Combat &bull; Zero-Alloc C++ Kinematics &bull; WebRTC / WS Synchronization</p>
+                    <p class="fps-menu-sub">Fast-Paced Arena Combat &bull; Modular JS Kinematics &bull; WebRTC / WS Synchronization</p>
                   </div>
                   <button class="fps-menu-close-btn" id="btn-close-fps-menu" title="Close Menu (Return to Arena)" onclick="if (window.hideFpsStartupMenu) window.hideFpsStartupMenu(); else if (window.app &amp;&amp; window.app.hideFpsStartupMenu) window.app.hideFpsStartupMenu();">✕</button>
                 </div>
@@ -2082,7 +2044,7 @@
               </div>
               <div class="hud-item">
                 <span class="hud-label">PIPELINE</span>
-                <span class="hud-value highlight">GLES3 / Filament</span>
+                <span class="hud-value highlight">WebGL2 / PBR JS</span>
               </div>
             </div>
 
@@ -2162,19 +2124,18 @@
               <!-- Quick Command Chips -->
               <div class="quick-cmd-bar">
                 <span class="quick-cmd-label">Quick Cmds:</span>
-                <button class="chip-cmd" data-cmd="cmake --version">cmake --version</button>
-                <button class="chip-cmd" data-cmd="gcc --version || clang --version">gcc/clang --version</button>
+                <button class="chip-cmd" data-cmd="node --version">node --version</button>
+                <button class="chip-cmd" data-cmd="npm run lint">npm run lint</button>
                 <button class="chip-cmd" data-cmd="ls -lah">ls -lah</button>
-                <button class="chip-cmd" data-cmd="./build_wasm.sh">./build_wasm.sh</button>
-                <button class="chip-cmd" data-cmd="./build_desktop.sh">./build_desktop.sh</button>
-                <button class="chip-cmd" data-cmd="make --version">make --version</button>
+                <button class="chip-cmd" data-cmd="npm run build">npm run build</button>
+                <button class="chip-cmd" data-cmd="git status">git status</button>
                 <button class="chip-cmd" data-cmd="uname -a">uname -a</button>
               </div>
 
               <!-- Terminal Input Bar -->
               <div class="terminal-input-row">
-                <span class="terminal-prompt font-mono">native@filament:~$</span>
-                <input type="text" id="terminal-cmd-input" class="terminal-input font-mono" placeholder="Enter shell command (e.g. cmake --version, ls -la, git status)..." autocomplete="off" spellcheck="false" />
+                <span class="terminal-prompt font-mono">killer@web-js:~$</span>
+                <input type="text" id="terminal-cmd-input" class="terminal-input font-mono" placeholder="Enter shell command (e.g. node --version, ls -la, git status)..." autocomplete="off" spellcheck="false" />
                 <button id="btn-terminal-exec" class="btn-exec">
                   <span>Execute</span>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
@@ -2192,7 +2153,7 @@
                 <span class="text-emerald-500">📊</span>
                 <span>SYSTEM DIAGNOSTICS &amp; ENGINE STATUS</span>
               </h2>
-              <p class="text-xs text-slate-400 italic mt-1">Real-time health, performance metrics, and WebAssembly compilation states of the Killer Engine.</p>
+              <p class="text-xs text-slate-400 italic mt-1">Real-time health, performance metrics, and WebGL2 runtime state of the Killer Engine.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -2200,11 +2161,11 @@
               <div class="bg-slate-900/40 border border-slate-800 rounded-xl p-4 flex flex-col justify-between min-h-[120px]">
                 <span class="text-[10px] text-cyan-400 font-extrabold uppercase tracking-widest mb-2 block">Engine Performance</span>
                 <div class="flex items-center justify-between">
-                  <span class="text-slate-300 text-xs font-bold">WASM Frame Rate</span>
+                  <span class="text-slate-300 text-xs font-bold">WebGL2 Frame Rate</span>
                   <!-- FPS Counter Element -->
                   <div class="fps-badge text-right font-mono font-black text-cyan-400 text-sm bg-cyan-950/40 border border-cyan-500/30 px-3 py-1 rounded" id="fps-counter">60.0 FPS</div>
                 </div>
-                <p class="text-[10px] text-slate-500 mt-2">Real-time frames per second rendered by the WebGL2 C++ backend.</p>
+                <p class="text-[10px] text-slate-500 mt-2">Real-time frames per second rendered by the WebGL2 JavaScript pipeline.</p>
               </div>
 
               <!-- Debug Telemetry Panel -->
@@ -2243,7 +2204,7 @@
                     <span class="status-text text-[10px] text-amber-300 font-bold">ACTIVE</span>
                   </div>
                 </div>
-                <p class="text-[10px] text-slate-500 mt-2">Active state of the compiled WebAssembly graphics pipeline.</p>
+                <p class="text-[10px] text-slate-500 mt-2">Active state of the modular WebGL2 JavaScript rendering pipeline.</p>
               </div>
 
               <!-- Network Transport -->
@@ -2306,15 +2267,15 @@
                   <div class="select-group">
                     <label for="demo-scene-select" class="hud-label" style="color: #fca5a5; font-weight: 600;">Active Live Demo Dropdown:</label>
                     <select id="demo-scene-select" class="input-select active-demo-select-highlight">
-                      <option value="06_glb_character_collision_player.cpp">Demo 01: GLB Character, Collision &amp; Player Controller (06_glb_character_collision_player.cpp)</option>
-                      <option value="07_fps_shooter_damage_system.cpp">Demo 02: First-Person Shooter &amp; Damage System (07_fps_shooter_damage_system.cpp)</option>
-                      <option value="09_slot_machine.cpp">Demo 03: 3D Casino Slot Machine &amp; Particles (09_slot_machine.cpp)</option>
-                      <option value="10_sliding_puzzle.cpp">Demo 04: Dynamic Sliding 3D Puzzle (10_sliding_puzzle.cpp)</option>
-                      <option value="11_plinko.cpp">Demo 05: 3D Plinko Cascade Showcase (11_plinko.cpp)</option>
-                      <option value="12_roulette.cpp">Demo 06: 3D Physics-Engine Roulette Wheel (12_roulette.cpp)</option>
-                      <option value="13_bingo_physics.cpp">Demo 07: 3D Real-Physics Bingo &amp; Diamond Drum (13_bingo_physics.cpp)</option>
-                      <option value="14_pong.cpp" selected>Demo 08: Retro 3D Arcade Pong (14_pong.cpp)</option>
-                      <option value="15_moba.cpp">Demo 09: MOBA Forest of Hollow Blood (15_moba.cpp)</option>
+                      <option value="glb_character">Demo 01: GLB Character, Collision &amp; Player Controller</option>
+                      <option value="fps_shooter">Demo 02: First-Person Shooter &amp; Damage System</option>
+                      <option value="slot_machine">Demo 03: 3D Casino Slot Machine &amp; Particles</option>
+                      <option value="sliding_puzzle">Demo 04: Dynamic Sliding 3D Puzzle</option>
+                      <option value="plinko">Demo 05: 3D Plinko Cascade Showcase</option>
+                      <option value="roulette">Demo 06: 3D Physics-Engine Roulette Wheel</option>
+                      <option value="bingo">Demo 07: 3D Real-Physics Bingo &amp; Diamond Drum</option>
+                      <option value="pong">Demo 08: Retro 3D Arcade Pong</option>
+                      <option value="moba" selected>Demo 09: MOBA Forest of Hollow Blood</option>
                     </select>
                   </div>
                 </div>
@@ -2494,7 +2455,7 @@
               <!-- Column 2: Materials & Shading -->
               <div class="controls-col">
                 <div class="panel-section" id="mesh-selection-panel">
-                  <h3 class="section-title">Procedural Mesh Geometry (C++)</h3>
+                  <h3 class="section-title">Procedural Mesh Geometry (JS)</h3>
                   <div class="mesh-grid">
                     <button class="btn-mesh active" data-mesh="0">
                       <span class="mesh-icon">&#9673;</span>
@@ -2602,263 +2563,7 @@
           </div>
         </div>
 
-        <!-- Tab 3: Full-Page Live C++ Source & Compiler -->
-        <div class="tab-content" id="tab-live-editor">
-          <div class="editor-page-container">
-            <div class="section-header-row">
-              <div>
-                <h3 class="section-title">C++ Source Code &amp; Native Compiler</h3>
-                <p class="section-desc">Edit authoritative C/C++ engine sources, headers &amp; shaders. Compile natively to WebAssembly/JS runtime.</p>
-              </div>
-            </div>
-
-            <!-- Editor File Selection & Action Bar -->
-            <div class="editor-full-toolbar">
-              <div class="select-group">
-                <label for="live-editor-file-select" class="hud-label">Select C/C++ Source File:</label>
-                <select id="live-editor-file-select" class="input-select font-mono">
-                  <option value="examples/06_glb_character_collision_player.cpp" selected>examples/06_glb_character_collision_player.cpp (Demo 01: GLB Character, Collision &amp; Player Controller)</option>
-                  <option value="examples/07_fps_shooter_damage_system.cpp">examples/07_fps_shooter_damage_system.cpp (Demo 02: First-Person Shooter &amp; Damage System)</option>
-                  <option value="examples/09_slot_machine.cpp">examples/09_slot_machine.cpp (Demo 03: 3D Casino Slot Machine &amp; Particles)</option>
-                  <option value="examples/10_sliding_puzzle.cpp">examples/10_sliding_puzzle.cpp (Demo 04: Dynamic Sliding 3D Puzzle)</option>
-                  <option value="examples/11_plinko.cpp">examples/11_plinko.cpp (Demo 05: 3D Plinko Cascade Showcase)</option>
-                  <option value="examples/12_roulette.cpp">examples/12_roulette.cpp (Demo 06: 3D Physics-Engine Roulette Wheel)</option>
-                  <option value="examples/13_bingo_physics.cpp">examples/13_bingo_physics.cpp (Demo 07: 3D Real-Physics Bingo &amp; Diamond Drum)</option>
-                  <option value="examples/14_pong.cpp">examples/14_pong.cpp (Demo 08: Retro 3D Arcade Pong)</option>
-                  <option value="examples/15_moba.cpp">examples/15_moba.cpp (Demo 09: MOBA Forest of Hollow Blood)</option>
-                  <option value="src/core/Engine.cpp">src/core/Engine.cpp (Engine Core C++)</option>
-                  <option value="src/core/Renderer.cpp">src/core/Renderer.cpp (Filament GLES3 Pipeline C++)</option>
-                  <option value="src/core/Bindings.cpp">src/core/Bindings.cpp (Emscripten Embind Bindings C++)</option>
-                  <option value="include/engine/Engine.hpp">include/engine/Engine.hpp (Engine Header)</option>
-                  <option value="include/engine/Camera.hpp">include/engine/Camera.hpp (Camera Math Header)</option>
-                  <option value="include/engine/Collision.hpp">include/engine/Collision.hpp (Collision System Header)</option>
-                  <option value="include/engine/PlayerController.hpp">include/engine/PlayerController.hpp (Player Controller Header)</option>
-                  <option value="include/engine/DamageSystem.hpp">include/engine/DamageSystem.hpp (Damage System &amp; Events Header)</option>
-                  <option value="include/engine/Projectile.hpp">include/engine/Projectile.hpp (FPS Projectile System Header)</option>
-                  <option value="include/engine/GLBLoader.hpp">include/engine/GLBLoader.hpp (GLB &amp; Animation Header)</option>
-                  <option value="include/engine/Renderer.hpp">include/engine/Renderer.hpp (Renderer Header)</option>
-                  <option value="include/engine/Input.hpp">include/engine/Input.hpp (Input Header)</option>
-                  <option value="shaders/pbr.frag.glsl">shaders/pbr.frag.glsl (Cook-Torrance PBR Shader)</option>
-                  <option value="shaders/pbr.vert.glsl">shaders/pbr.vert.glsl (Vertex Pipeline Shader)</option>
-                  <option value="CMakeLists.txt">CMakeLists.txt (Native Build Configuration)</option>
-                </select>
-              </div>
-
-              <div class="editor-action-bar">
-                <button id="btn-apply-live-code" class="btn-live-apply" title="Compile C++ code and apply to WASM runtime">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                  <span>⚡ Compile C++ &amp; Run</span>
-                </button>
-                <button id="btn-save-disk-code" class="btn-xs" title="Save C++ file to disk">💾 Save to Disk</button>
-                <button id="btn-reset-live-code" class="btn-xs" title="Reload original C++ source">Reload</button>
-                <button id="btn-copy-live-code" class="btn-xs" title="Copy C++ source">Copy</button>
-              </div>
-            </div>
-
-            <!-- Live Status Banner -->
-            <div class="live-status-badge success" id="live-code-status">
-              <span class="status-indicator">●</span>
-              <span id="live-status-text">C++ Source ready. Edit and click "⚡ Compile C++ &amp; Run" to build WASM.</span>
-            </div>
-
-            <!-- Full-Height Code Editor Window -->
-            <div class="live-editor-container full-page-editor">
-              <div class="editor-line-numbers font-mono" id="editor-line-numbers">1</div>
-              <textarea id="live-code-textarea" class="live-code-textarea font-mono" spellcheck="false" autocomplete="off" wrap="off" placeholder="// Authoritative C/C++ Source Code..."></textarea>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab 5: Full-Page Filament Examples Source Viewer -->
-        <div class="tab-content" id="tab-filament-demos">
-          <div class="editor-page-container">
-            <div class="section-header-row">
-              <div>
-                <h3 class="section-title">Filament C++ &amp; Shader Examples</h3>
-                <p class="section-desc">Zero-allocation C++ host loops and Filament shader material implementations.</p>
-              </div>
-            </div>
-            <div class="source-header">
-              <select id="filament-examples-select" class="input-select font-mono">
-                <option value="06_glb_character_collision_player.cpp" selected>examples/06_glb_character_collision_player.cpp (Demo 01: GLB Character, Collision &amp; Player Controller)</option>
-                <option value="07_fps_shooter_damage_system.cpp">examples/07_fps_shooter_damage_system.cpp (Demo 02: First-Person Shooter &amp; Damage System)</option>
-                <option value="09_slot_machine.cpp">examples/09_slot_machine.cpp (Demo 03: 3D Casino Slot Machine &amp; Particles)</option>
-                <option value="10_sliding_puzzle.cpp">examples/10_sliding_puzzle.cpp (Demo 04: Dynamic Sliding 3D Puzzle)</option>
-                <option value="11_plinko.cpp">examples/11_plinko.cpp (Demo 05: 3D Plinko Cascade Showcase)</option>
-                <option value="12_roulette.cpp">examples/12_roulette.cpp (Demo 06: 3D Physics-Engine Roulette Wheel)</option>
-                <option value="13_bingo_physics.cpp">examples/13_bingo_physics.cpp (Demo 07: 3D Real-Physics Bingo &amp; Diamond Drum)</option>
-                <option value="14_pong.cpp">examples/14_pong.cpp (Demo 08: Retro 3D Arcade Pong)</option>
-                <option value="15_moba.cpp">examples/15_moba.cpp (Demo 09: MOBA Forest of Hollow Blood)</option>
-              </select>
-              <button id="btn-copy-example" class="btn-xs">Copy Example</button>
-            </div>
-            <pre class="code-view full-page-code"><code id="example-display" class="font-mono"></code></pre>
-          </div>
-        </div>
-
-        <!-- Tab 6: Full-Page WASM & Cross-Platform Export Procedures -->
-        <div class="tab-content" id="tab-platform-export">
-          <div class="export-page-layout">
-            <!-- WASM Export Sub-Navigation Bar -->
-            <div class="export-subnav" id="export-subnav">
-              <button class="export-subtab-btn active" data-export-subtab="build-scripts">
-                <span class="subtab-icon">🚀</span>
-                <span>WASM &amp; Cross-Platform Build</span>
-              </button>
-              <button class="export-subtab-btn" data-export-subtab="generated-js">
-                <span class="subtab-icon">⚙️</span>
-                <span>Generated JS / WASM</span>
-              </button>
-            </div>
-
-            <!-- Subtab 1: WASM & Cross-Platform Build -->
-            <div class="export-subcontent active" id="export-subtab-build-scripts">
-              <div class="tab-scroll-pane">
-                <div class="controls-grid">
-                  <div class="controls-col">
-                    <!-- Backend Build Runner Panel -->
-                    <div class="panel-section">
-                      <h3 class="section-title">Backend Native Build Engine</h3>
-                      <p class="section-desc">Trigger real-time C++ compilation &amp; packaging scripts directly on the backend container.</p>
-                      
-                      <div class="build-btn-grid">
-                        <button class="btn-build" data-build-target="wasm">
-                          <span class="btn-build-icon">🚀</span>
-                          <div class="btn-build-info">
-                            <span class="btn-build-title">Build WASM Package</span>
-                            <span class="btn-build-sub">Runs build_wasm.sh (Emscripten)</span>
-                          </div>
-                        </button>
-
-                        <button class="btn-build" data-build-target="desktop">
-                          <span class="btn-build-icon">🖥️</span>
-                          <div class="btn-build-info">
-                            <span class="btn-build-title">Build Desktop Standalone</span>
-                            <span class="btn-build-sub">Runs build_desktop.sh (CMake)</span>
-                          </div>
-                        </button>
-
-                        <button class="btn-build" data-build-target="android">
-                          <span class="btn-build-icon">📱</span>
-                          <div class="btn-build-info">
-                            <span class="btn-build-title">Build Android NDK</span>
-                            <span class="btn-build-sub">Runs build_android.sh (ARM64)</span>
-                          </div>
-                        </button>
-
-                        <button class="btn-build" data-build-target="clean">
-                          <span class="btn-build-icon">🧹</span>
-                          <div class="btn-build-info">
-                            <span class="btn-build-title">Clean Build Dirs</span>
-                            <span class="btn-build-sub">rm -rf build_* dist</span>
-                          </div>
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- Host Toolchain Status Panel -->
-                    <div class="panel-section">
-                      <div class="section-header-row">
-                        <h3 class="section-title">Host Toolchain &amp; Compilers</h3>
-                        <button id="btn-inspect-toolchain" class="btn-xs">Check Tools</button>
-                      </div>
-                      <div class="toolchain-table" id="toolchain-display">
-                        <div class="tool-row"><span class="tool-name">CMake</span><span class="tool-val" id="tool-cmake">Checking...</span></div>
-                        <div class="tool-row"><span class="tool-name">GCC / G++</span><span class="tool-val" id="tool-gcc">Checking...</span></div>
-                        <div class="tool-row"><span class="tool-name">Clang / LLVM</span><span class="tool-val" id="tool-clang">Checking...</span></div>
-                        <div class="tool-row"><span class="tool-name">Emscripten (emcc)</span><span class="tool-val" id="tool-emcc">Checking...</span></div>
-                        <div class="tool-row"><span class="tool-name">Node.js</span><span class="tool-val" id="tool-node">Checking...</span></div>
-                        <div class="tool-row"><span class="tool-name">Host Platform</span><span class="tool-val" id="tool-platform">Checking...</span></div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="controls-col">
-                    <div class="panel-section">
-                      <h3 class="section-title">Cross-Platform Build &amp; Export Scripts</h3>
-                      <div class="source-header">
-                        <select id="export-scripts-select" class="input-select font-mono">
-                          <option value="build_wasm.sh">build_wasm.sh (Emscripten / WASM Export)</option>
-                          <option value="build_desktop.sh">build_desktop.sh (Linux / macOS / Windows)</option>
-                          <option value="build_android.sh">build_android.sh (Android NDK ARM64/x86_64)</option>
-                          <option value="BUILD_PROCEDURES.md">docs/BUILD_PROCEDURES.md (Full Guide)</option>
-                          <option value="CMakeLists.txt">CMakeLists.txt (Build Config)</option>
-                        </select>
-                        <button id="btn-copy-export" class="btn-xs">Copy</button>
-                      </div>
-                      <pre class="code-view"><code id="export-display" class="font-mono"></code></pre>
-                    </div>
-
-                    <div class="panel-section">
-                      <h3 class="section-title">Emscripten (WASM) Quick Command</h3>
-                      <div class="key-help-box">
-                        <div class="key-row"><span class="key-badge">1</span> <code>source /path/to/emsdk/emsdk_env.sh</code></div>
-                        <div class="key-row"><span class="key-badge">2</span> <code>emcmake cmake .. -DCMAKE_BUILD_TYPE=Release</code></div>
-                        <div class="key-row"><span class="key-badge">3</span> <code>emmake make -j$(nproc)</code></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Subtab 2: Generated JS / WASM Artifacts -->
-            <div class="export-subcontent" id="export-subtab-generated-js">
-              <div class="editor-page-container">
-                <div class="section-header-row">
-                  <div>
-                    <h3 class="section-title">Auto-Generated JavaScript &amp; WASM Artifacts</h3>
-                    <p class="section-desc">Target artifacts automatically generated by Emscripten / Clang LLVM from C++ source files.</p>
-                  </div>
-                </div>
-
-                <div class="source-header">
-                  <select id="generated-artifact-select" class="input-select font-mono">
-                    <option value="engine.js">dist/engine.js (Emscripten Auto-Generated JS Glue)</option>
-                    <option value="engine.wasm">build_wasm/engine.wasm (Compiled WebAssembly Binary Disassembly)</option>
-                    <option value="bindings_map.json">dist/bindings_map.json (C++ Embind Reflection Table)</option>
-                  </select>
-                  <button id="btn-copy-generated" class="btn-xs">Copy Artifact</button>
-                </div>
-
-                <div class="live-status-badge info" style="margin-bottom: 8px;">
-                  <span class="status-indicator">⚙️</span>
-                  <span>Auto-Generated Target (Read-Only Generated Output from C++ sources).</span>
-                </div>
-
-                <pre class="code-view full-page-code"><code id="generated-display" class="font-mono"></code></pre>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab 7: Full-Page C++ Headers Viewer -->
-        <div class="tab-content" id="tab-headers">
-          <div class="editor-page-container">
-            <div class="section-header-row">
-              <div>
-                <h3 class="section-title">Native C++ Engine Header Interfaces</h3>
-                <p class="section-desc">C++17 zero-allocation headers for Engine, Camera, Input, and Filament Renderer.</p>
-              </div>
-            </div>
-            <div class="source-header">
-              <select id="hpp-file-select" class="input-select font-mono">
-                <option value="Engine.hpp">include/engine/Engine.hpp</option>
-                <option value="Camera.hpp">include/engine/Camera.hpp</option>
-                <option value="Collision.hpp">include/engine/Collision.hpp</option>
-                <option value="PlayerController.hpp">include/engine/PlayerController.hpp</option>
-                <option value="DamageSystem.hpp">include/engine/DamageSystem.hpp</option>
-                <option value="Projectile.hpp">include/engine/Projectile.hpp</option>
-                <option value="GLBLoader.hpp">include/engine/GLBLoader.hpp</option>
-                <option value="Input.hpp">include/engine/Input.hpp</option>
-                <option value="Renderer.hpp">include/engine/Renderer.hpp</option>
-              </select>
-              <button id="btn-copy-header" class="btn-xs">Copy Header</button>
-            </div>
-            <pre class="code-view full-page-code"><code id="header-display" class="font-mono"></code></pre>
-          </div>
-        </div>
-        <!-- Tab 8: PROJECT WORKSPACE TAB (Scene Objects, Player Controller, Collision Register, FPS Damage System, C++ Bridge) -->
+        <!-- Tab 8: PROJECT WORKSPACE TAB -->
         <div class="tab-content" id="tab-project">
           <div class="project-page-layout">
             <!-- Project Sub-Nav Bar: Global tabs + Demo-specific tabs -->
@@ -2915,10 +2620,6 @@
               <button class="proj-subtab-btn" data-subtab="voice-announcer" id="btn-subtab-voice-announcer">
                 <span class="subtab-icon">🎙️</span>
                 <span>Voice Announcer &amp; Speech</span>
-              </button>
-              <button class="proj-subtab-btn" data-subtab="cpp-bridge" id="btn-subtab-cpp-bridge">
-                <span class="subtab-icon">⚡</span>
-                <span>C++ Code Bridge</span>
               </button>
             </div>
 
@@ -3218,7 +2919,7 @@
                         <option value="cannon">📦 Cannon.js 3D Rigid Body (Contact Manifold Solver)</option>
                         <option value="rapier">⚡ Rapier 3D (SIMD-Accelerated Fast Dynamics)</option>
                         <option value="physx">🌐 PhysX / NVIDIA Kinematic Core (WASM Native Bridge)</option>
-                        <option value="classic2d">⚡ Filament Native C++ Micro-Solver (Worker Analytical)</option>
+                        <option value="classic2d">⚡ Analytical JS Micro-Solver (Worker-Threaded)</option>
                       </select>
                     </div>
 
@@ -3912,7 +3613,7 @@
               <div class="player-controller-grid">
                 <!-- Locomotion Settings Panel -->
                 <div class="panel-section">
-                  <h3 class="section-title">Character Locomotion &amp; Kinematics (C++)</h3>
+                  <h3 class="section-title">Character Locomotion &amp; Kinematics (JS)</h3>
                   
                   <div class="select-group">
                     <label for="player-cam-view-select" class="hud-label">Camera Perspective Mode:</label>
@@ -3929,9 +3630,9 @@
                       <option value="ammo" selected>🚀 Ammo.js / Bullet Physics 3D (Continuous Collision Sweep)</option>
                       <option value="jolt">🎮 Jolt Physics 3D (AAA Multithreaded Constraint Solver)</option>
                       <option value="cannon">📦 Cannon.js 3D Rigid Body (Contact Manifold Solver)</option>
-                      <option value="rapier">⚡ Rapier 3D (SIMD-Accelerated WASM Real Physics)</option>
-                      <option value="physx">🌐 PhysX / NVIDIA Kinematic Core (WASM Native Bridge)</option>
-                      <option value="classic2d">⚡ Filament Native C++ Micro-Solver (Fast Analytical)</option>
+                      <option value="rapier">⚡ Rapier 3D (Worker-Accelerated Real Physics)</option>
+                      <option value="physx">🌐 PhysX Kinematic Core (Worker Bridge)</option>
+                      <option value="classic2d">⚡ Analytical JS Micro-Solver (Fast)</option>
                     </select>
                   </div>
 
@@ -4052,7 +3753,7 @@
                       <option value="cannon">📦 Cannon.js 3D Rigid Body (Contact Manifolds &amp; Friction Matrix)</option>
                       <option value="rapier">⚡ Rapier 3D (SIMD-Accelerated Rust/WASM Real Physics Engine)</option>
                       <option value="physx">🌐 PhysX / NVIDIA Kinematic Core (WASM Native Bridge)</option>
-                      <option value="classic2d">⚡ Filament Native C++ Micro-Solver (Worker-Threaded Fast Analytical)</option>
+                      <option value="classic2d">⚡ Analytical JS Micro-Solver (Worker-Threaded)</option>
                     </select>
                   </div>
                   <div>
@@ -4505,32 +4206,16 @@
                   </div>
                 </div>
 
-                <!-- C++ Code Equivalent Panel -->
+                <!-- JS Voice Profile Equivalent Panel -->
                 <div class="panel-section" style="margin-top: 16px;">
                   <div class="section-header-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                     <div>
-                      <h3 class="section-title" style="margin: 0;">Native C++ / WASM Speech Engine Configuration</h3>
-                      <p class="section-desc" style="margin: 0;">Exact C++ struct representation of your active voice configuration for native export.</p>
+                      <h3 class="section-title" style="margin: 0;">JavaScript Web Speech API Configuration</h3>
+                      <p class="section-desc" style="margin: 0;">Exportable ES module configuration matching your active dual voice profiles.</p>
                     </div>
-                    <button class="btn-xs" id="btn-copy-voice-cpp">Copy C++ Config</button>
+                    <button class="btn-xs" id="btn-copy-voice-js">Copy JS Config</button>
                   </div>
-                  <pre class="code-view font-mono" style="padding: 12px; background: rgba(10,15,26,0.9); border-radius: 6px; font-size: 11px; color: #38bdf8;"><code id="voice-cpp-snippet"></code></pre>
-                </div>
-              </div>
-            </div>
-
-            <!-- Subtab 5: C++ Code Bridge -->
-            <div class="proj-subcontent" id="subtab-cpp-bridge">
-              <div class="cpp-bridge-box">
-                <div class="cpp-bridge-header">
-                  <div>
-                    <h3 class="section-title">Native C++ Code Bridge</h3>
-                    <p class="section-desc">Exact C++ code equivalents for scene creation, collision world setup, and player locomotion.</p>
-                  </div>
-                  <button class="btn-xs" id="btn-copy-cpp-bridge">Copy C++ Code</button>
-                </div>
-                <div class="cpp-snippet-container">
-                  <pre class="code-view"><code id="cpp-bridge-code" class="font-mono"></code></pre>
+                  <pre class="code-view font-mono" style="padding: 12px; background: rgba(10,15,26,0.9); border-radius: 6px; font-size: 11px; color: #38bdf8;"><code id="voice-js-snippet"></code></pre>
                 </div>
               </div>
             </div>
@@ -4542,8 +4227,8 @@
           <div class="full-page-editor-container">
             <div class="editor-header-bar">
               <div class="file-info-group">
-                <span class="file-type-badge text-sky-400 border-sky-500/30">C++ / WebGL2 / JS Engine API Specification</span>
-                <span class="file-name text-slate-200">Google Filament &amp; Quake FPS Engine Technical Documentation</span>
+                <span class="file-type-badge text-sky-400 border-sky-500/30">WebGL2 / Modular ES JavaScript API Specification</span>
+                <span class="file-name text-slate-200">Killer Web JS 3D Engine &amp; SRP Architecture Docs</span>
               </div>
             </div>
 
@@ -4553,43 +4238,32 @@
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
                   <div>
                     <h2 style="font-size: 20px; font-weight: 700; color: var(--text-heading); margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
-                      <span>📚 Engine API &amp; Architectural Specifications</span>
-                      <span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 9999px; background: rgba(56,189,248,0.2); color: var(--accent-cyan); border: 1px solid rgba(56,189,248,0.4);">v3.2.0 API</span>
+                      <span>📚 Web JS Engine API &amp; SRP Architecture</span>
+                      <span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 9999px; background: rgba(56,189,248,0.2); color: var(--accent-cyan); border: 1px solid rgba(56,189,248,0.4);">Pure ES Modules</span>
                     </h2>
                     <p style="font-size: 13px; color: var(--text-muted); max-width: 780px; line-height: 1.6;">
-                      Complete technical reference for Google Filament C++ WASM Bindings, WebGL 2.0 Post-Processing Pipeline (HZB Early-Z Occlusion, Kawase Bloom, Crepuscular Volumetric Light God Rays), Dynamic Light Entities, Kinematic Player Capsule locomotion, and Quake Arena Map Data Specifications.
+                      Modular pure-JavaScript WebGL2 engine organized strictly by Single Responsibility Principle: <code>src/core/EngineApp.js</code> orchestrator, <code>src/shaders/</code> GLSL programs, <code>src/systems/CollisionSystem.js</code> capsule solver, <code>src/demos/</code> interactive 3D games, and <code>src/net/NetworkManager.js</code> WebSocket/WebRTC sync.
                     </p>
                   </div>
                 </div>
               </div>
 
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px; margin-top: 20px;">
-                <!-- Section 1: C++ Filament Engine Core API -->
+                <!-- Section 1: EngineApp & DemoRegistry -->
                 <div class="panel-section">
-                  <h3 class="section-title">1. Google Filament C++ Engine Core API</h3>
-                  <p class="section-desc">Zero-allocation C++ runtime API for scene rendering and PBR materials.</p>
-                  <pre class="code-view font-mono" style="font-size: 11px; padding: 12px; background: rgba(10,15,26,0.9); border-radius: 8px; margin-top: 10px; color: #38bdf8;"><code>// C++ Filament Engine API Overview
-namespace EngineCore {
-    class Engine {
-    public:
-        void Init(const EngineConfig& config);
-        void Update(float deltaTime);
-        void Render();
-        void SetBaseColor(float r, float g, float b);
-        void SetRoughness(float roughness);
-        void SetMetallic(float metallic);
-        
-        // Entity & Light Management
-        uint32_t AddPointLight(Vec3 pos, Vec3 color, float intensity, float radius);
-        uint32_t AddSpotLight(Vec3 pos, Vec3 dir, Vec3 color, float intensity, float outerAngle);
-    };
-}</code></pre>
+                  <h3 class="section-title">1. EngineApp &amp; DemoRegistry (src/core/)</h3>
+                  <p class="section-desc">Central WebGL2 render coordinator and canonical demo scene registry.</p>
+                  <pre class="code-view font-mono" style="font-size: 11px; padding: 12px; background: rgba(10,15,26,0.9); border-radius: 8px; margin-top: 10px; color: #38bdf8;"><code>import { EngineApp } from './src/core/EngineApp.js';
+import { DEMO_SCENES, normalizeDemoId } from './src/core/DemoRegistry.js';
+
+const app = new EngineApp();
+app.switchDemoScene(normalizeDemoId('moba')); // Switch active 3D scene</code></pre>
                 </div>
 
                 <!-- Section 2: Post-Processing Shader Uniforms -->
                 <div class="panel-section">
                   <h3 class="section-title">2. WebGL2 Post-Processing Uniform Reference</h3>
-                  <p class="section-desc">Shader uniforms exposed on <code>FS_POSTPROCESS</code> pass.</p>
+                  <p class="section-desc">Shader uniforms exposed on <code>FS_POSTPROCESS</code> (<code>src/shaders/PostProcessShaders.js</code>).</p>
                   <pre class="code-view font-mono" style="font-size: 11px; padding: 12px; background: rgba(10,15,26,0.9); border-radius: 8px; margin-top: 10px; color: #f59e0b;"><code>// FS_POSTPROCESS Uniform Interface
 uniform sampler2D u_sceneColor;    // Unit 0
 uniform sampler2D u_sceneDepth;    // Unit 1
@@ -4604,23 +4278,16 @@ uniform int       u_volumetricSamples; // 16..64 steps</code></pre>
                 <!-- Section 3: Kinematic Capsule & Collision Solver -->
                 <div class="panel-section">
                   <h3 class="section-title">3. Kinematic Player Controller &amp; Collision API</h3>
-                  <p class="section-desc">Continuous Minkowski-sum swept capsule collision solver against arena AABB box geometry.</p>
-                  <pre class="code-view font-mono" style="font-size: 11px; padding: 12px; background: rgba(10,15,26,0.9); border-radius: 8px; margin-top: 10px; color: #10b981;"><code>// Continuous Capsule Collision API
-struct PlayerController {
-    Vec3  pos;
-    Vec3  velocity;
-    float walkSpeed   = 8.5f;
-    float sprintSpeed = 14.0f;
-    float jumpForce   = 12.5f;
-    float gravity     = 28.0f;
-};
-CollisionResult resolvePlayerCollision(Vec3& pos, Vec3& vel, float radius, float height);</code></pre>
+                  <p class="section-desc">Continuous swept capsule collision solver in <code>src/systems/CollisionSystem.js</code>.</p>
+                  <pre class="code-view font-mono" style="font-size: 11px; padding: 12px; background: rgba(10,15,26,0.9); border-radius: 8px; margin-top: 10px; color: #10b981;"><code>// Swept Capsule Collision &amp; Locomotion
+const physicsState = this.playerPhysics; // pos, vel, walkSpeed, sprintSpeed, jumpForce, gravity
+this.resolvePlayerCollision(this.playerPhysics, deltaTime);</code></pre>
                 </div>
 
                 <!-- Section 4: FPS Map Data & Item Pedestals -->
                 <div class="panel-section">
                   <h3 class="section-title">4. Arena Map Data &amp; Item Pedestals Schema</h3>
-                  <p class="section-desc">Data format used in <code>MAP_DEFINITIONS</code> and <code>ELEMENTAL_ITEMS_CATALOG</code>.</p>
+                  <p class="section-desc">Data format used in <code>maps/index.js</code> (<code>MAP_DEFINITIONS</code> and <code>ELEMENTAL_ITEMS_CATALOG</code>).</p>
                   <pre class="code-view font-mono" style="font-size: 11px; padding: 12px; background: rgba(10,15,26,0.9); border-radius: 8px; margin-top: 10px; color: #a855f7;"><code>// Map Data Architecture
 MAP_DEFINITIONS["dm6"] = {
   name: "The Dark Zone (DM6)",
