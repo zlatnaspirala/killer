@@ -4,7 +4,7 @@
 
 Killer is a browser-native ES-module 3D rendering, physics, audio, and multiplayer game engine built directly on **WebGL 2.0**, **GLSL ES shaders**, **Web Workers**, **Web Audio / Web Speech**, and **WebSockets / WebRTC**, running on a lightweight **Node.js** backend.
 
-<img src="https://raw.githubusercontent.com/zlatnaspirala/killer/refs/heads/main/logo.webp" width="320" />
+<img src="https://raw.githubusercontent.com/zlatnaspirala/killer/refs/heads/main/logo.jpeg" width="320" />
 
 Live Workbench: https://killer-engine.ai.studio/
 
