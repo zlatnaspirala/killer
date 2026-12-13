@@ -19,6 +19,7 @@ in vec2 v_uv;
 uniform sampler2D u_sceneColor;
 uniform sampler2D u_sceneDepth;
 uniform vec2 u_resolution;
+uniform int u_sceneAlreadyTonemapped;
 uniform vec3 u_camPos;
 uniform vec3 u_sunScreenPos;
 uniform highp float u_time;
@@ -373,8 +374,10 @@ void main() {
         finalColor += godRays;
     }
 
-    // 4. Color-Preserving Filmic Tonemapping
-    finalColor = tonemapVivid(finalColor);
+    // PBR scenes are tone-mapped and gamma-encoded by their material shader already.
+    finalColor = u_sceneAlreadyTonemapped == 1
+        ? clamp(finalColor, 0.0, 1.0)
+        : tonemapVivid(finalColor);
 
     fragColor = vec4(finalColor, 1.0);
 }

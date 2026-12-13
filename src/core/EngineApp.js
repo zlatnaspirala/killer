@@ -932,6 +932,7 @@ void main() {
       uSceneColor: gl.getUniformLocation(prog, "u_sceneColor"),
       uSceneDepth: gl.getUniformLocation(prog, "u_sceneDepth"),
       uResolution: gl.getUniformLocation(prog, "u_resolution"),
+      uSceneAlreadyTonemapped: gl.getUniformLocation(prog, "u_sceneAlreadyTonemapped"),
       uCamPos: gl.getUniformLocation(prog, "u_camPos"),
       uSunScreenPos: gl.getUniformLocation(prog, "u_sunScreenPos"),
       uTime: gl.getUniformLocation(prog, "u_time"),
@@ -1000,6 +1001,7 @@ void main() {
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
   }
 
   buildMeshBuffer(data, isDynamic = false) {
@@ -3341,6 +3343,9 @@ void main() {
         if (this.postProcProg.uSceneDepth) gl.uniform1i(this.postProcProg.uSceneDepth, 1);
 
         if (this.postProcProg.uResolution) gl.uniform2f(this.postProcProg.uResolution, width, height);
+        if (this.postProcProg.uSceneAlreadyTonemapped) {
+          gl.uniform1i(this.postProcProg.uSceneAlreadyTonemapped, progInfo === this.programs[0] ? 1 : 0);
+        }
         if (this.postProcProg.uTime) gl.uniform1f(this.postProcProg.uTime, timestamp * 0.001);
         if (this.postProcProg.uCamPos) gl.uniform3fv(this.postProcProg.uCamPos, this.state.camPos);
 
