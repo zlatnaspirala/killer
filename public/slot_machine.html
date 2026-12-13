@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" data-demo="slot_machine">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Killer — 3D Casino Slot Machine</title>
+    <meta name="description" content="3D Cyber Slot Machine and gold coin particle physics showcase powered by Killer WebGL2 JS Engine." />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.__KILLER_DEMO__ = "slot_machine";</script>
+  </head>
+  <body class="app-body">
+    <div id="app-root">
+      <main class="main-tab-viewport">
+        <div class="tab-content active" id="tab-viewport">
+          <div class="canvas-container" id="canvas-container" tabindex="0">
+            <canvas id="engine-canvas"></canvas>
+
+            <!-- Minimal In-Game 30/60 FPS Badge -->
+            <div id="gameplay-fps-badge" class="gameplay-fps-badge" style="position: absolute; top: 12px; right: 14px; z-index: 100; pointer-events: none; user-select: none; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #34d399; background: rgba(5, 10, 20, 0.75); border: 1px solid rgba(52, 211, 153, 0.35); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+              <span id="fps-counter">60.0 FPS</span>
+            </div>
+            
+            <!-- Interactive 3D Vertex/Triangle Debug Telemetry Overlay (Controlled by DEBUG_RENDER_DATA) -->
+            <div id="debug-overlay-canvas" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120; overflow: hidden;"></div>
+
+            <!-- 🎰 3D Cyber Slot Machine Interactive Panel (Demo 03) -->
+            <div id="slot-machine-overlay" class="slot-machine-overlay-panel" style="display: none;">
+              <div class="slot-header">
+                <div class="slot-header-row">
+                  <div class="slot-title">🎰 CASINO 3D SLOT</div>
+                  <button id="btn-slot-close" class="slot-header-btn" title="Minimize Panel" aria-label="Minimize Panel">✕</button>
+                </div>
+                <div class="slot-subtitle">HIGH PERFORMANCE REAL-TIME SOLVER</div>
+              </div>
+
+              <!-- Stats Box -->
+              <div class="slot-stat-box">
+                <div class="slot-stat-cell">
+                  <span class="slot-stat-label">💰 Credits</span>
+                  <span class="slot-credits-val slot-stat-value gold" id="slot-credits-val">1000</span>
+                </div>
+                <div class="slot-stat-cell">
+                  <span class="slot-stat-label">⭐ Last Win</span>
+                  <span class="slot-win-val slot-stat-value win" id="slot-win-val">0</span>
+                </div>
+              </div>
+
+              <!-- Paytable Section -->
+              <div class="slot-paytable">
+                <div class="slot-paytable-title">💎 Payout Multipliers</div>
+                <div class="slot-paytable-row">
+                  <span class="slot-paytable-symbol">🧬 Wild Trefoil (3x)</span>
+                  <span class="slot-paytable-mult">100x</span>
+                </div>
+                <div class="slot-paytable-row">
+                  <span class="slot-paytable-symbol">🟨 Golden Cube (3x)</span>
+                  <span class="slot-paytable-mult">50x</span>
+                </div>
+                <div class="slot-paytable-row">
+                  <span class="slot-paytable-symbol">💎 Cyber Gem (3x)</span>
+                  <span class="slot-paytable-mult">30x</span>
+                </div>
+                <div class="slot-paytable-row">
+                  <span class="slot-paytable-symbol">🍩 Space Donut (3x)</span>
+                  <span class="slot-paytable-mult">15x</span>
+                </div>
+                <div class="slot-paytable-row">
+                  <span class="slot-paytable-symbol">🔴 Cyber Cherry (3x)</span>
+                  <span class="slot-paytable-mult">8x</span>
+                </div>
+                <div class="slot-paytable-row">
+                  <span class="slot-paytable-symbol">✨ Any Match Pair (2x)</span>
+                  <span class="slot-paytable-mult">3x</span>
+                </div>
+              </div>
+
+              <!-- Controls -->
+              <div class="slot-controls">
+                <div class="slot-stat-label">Select Bet Size</div>
+                <div class="slot-bet-selector" id="slot-bet-selector">
+                  <button class="slot-bet-btn active" data-bet="10">10</button>
+                  <button class="slot-bet-btn" data-bet="25">25</button>
+                  <button class="slot-bet-btn" data-bet="50">50</button>
+                  <button class="slot-bet-btn" data-bet="100">100</button>
+                </div>
+
+                <button id="btn-slot-spin" class="slot-spin-btn">🎰 SPIN / PULL LEVER</button>
+
+                <div class="slot-utility-row">
+                  <button id="btn-slot-auto" class="slot-util-btn">🔄 Auto Spin: OFF</button>
+                  <button id="btn-slot-add-funds" class="slot-util-btn">💳 Add +500 Credits</button>
+                </div>
+              </div>
+
+              <!-- Recent Spins History -->
+              <div class="slot-history">
+                <div class="slot-history-title">📜 Payout Ledger</div>
+                <div class="slot-history-list" id="slot-history-list">
+                  <div class="slot-history-item">
+                    <span class="slot-history-text">Casino Room opened...</span>
+                    <span class="slot-history-payout">Ready</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 🎰 Slot Machine Banner Info -->
+            <div id="slot-machine-banner" class="slot-machine-banner" style="display: none;">
+              <div class="slot-banner-left" style="display: flex; flex-direction: column; gap: 2px;">
+                <span>🎰 <b>Demo 03 Active: 3D Casino Slot Machine</b> &bull; Drag to Rotate camera &bull; Pull lever or click SPIN!</span>
+                <span id="slot-stats-summary" style="color: #fbbf24; font-weight: bold;">Spins: 0 | Win Rate: 0%</span>
+              </div>
+              <button id="slot-banner-toggle-btn" class="roulette-banner-bets-btn" style="border-color: rgba(245, 158, 11, 0.4); color: #fbbf24;" title="Toggle Slot Controls" aria-label="Toggle Slot Controls">
+                <span>⚙️ CONTROLS</span>
+              </button>
+            </div>
+
+            <!-- 🎰 Desktop Button to Show Slot Controls -->
+            <button id="slot-desktop-show-btn" class="slot-desktop-show-btn" style="display: none;" title="Show Slot Controls" aria-label="Show Slot Controls">
+              <span>⚙️ SHOW CONTROLS</span>
+            </button>
+
+            <!-- 🎰 Floating Mobile Bottom Bar for Slot Machine (when panel is minimized) -->
+            <div id="slot-mobile-bar" class="slot-mobile-bar" style="display: none;">
+              <button id="slot-mobile-fab" class="slot-mobile-fab" title="Open Slot Controls" aria-label="Open Slot Controls">
+                <span>⚙️ CONTROLS</span>
+              </button>
+              <button id="slot-mobile-spin-fab" class="slot-mobile-spin-fab" title="Spin Slot Machine" aria-label="Spin Slot Machine">
+                <span>🎰 SPIN (10 Cr)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="main.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function() {
+          navigator.serviceWorker.register("/sw.js").catch(function(err) {
+            console.log("ServiceWorker registration failed: ", err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

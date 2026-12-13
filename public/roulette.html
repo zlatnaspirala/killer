@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en" data-demo="roulette">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Killer — 3D Physics Roulette</title>
+    <meta name="description" content="3D Physics-Engine Roulette Wheel with multiplayer tables powered by Killer WebGL2 JS Engine." />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.__KILLER_DEMO__ = "roulette";</script>
+  </head>
+  <body class="app-body">
+    <div id="app-root">
+      <main class="main-tab-viewport">
+        <div class="tab-content active" id="tab-viewport">
+          <div class="canvas-container" id="canvas-container" tabindex="0">
+            <canvas id="engine-canvas"></canvas>
+
+            <!-- Minimal In-Game 30/60 FPS Badge -->
+            <div id="gameplay-fps-badge" class="gameplay-fps-badge" style="position: absolute; top: 12px; right: 14px; z-index: 100; pointer-events: none; user-select: none; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #34d399; background: rgba(5, 10, 20, 0.75); border: 1px solid rgba(52, 211, 153, 0.35); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+              <span id="fps-counter">60.0 FPS</span>
+            </div>
+            
+            <!-- Interactive 3D Vertex/Triangle Debug Telemetry Overlay (Controlled by DEBUG_RENDER_DATA) -->
+            <div id="debug-overlay-canvas" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120; overflow: hidden;"></div>
+
+            <!-- Roulette Multiplayer Seats Overlay with Draggable Wrapper -->
+            <div id="roulette-multiplayer-seats-wrapper" style="display: none; position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); width: 95%; max-width: 950px; z-index: 110; pointer-events: auto; flex-direction: column; align-items: center; gap: 6px;">
+              <!-- Grab Drag Handle -->
+              <div id="roulette-seats-drag-handle" style="background: rgba(9, 21, 16, 0.9); border: 1.5px solid #10b981; color: #6ee7b7; font-size: 9px; font-weight: bold; padding: 3px 12px; border-radius: 8px; cursor: grab; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); text-transform: uppercase; letter-spacing: 0.08em; pointer-events: auto; user-select: none;">
+                <span>✥ GRAB TO DRAG CAMERA SEATS</span>
+              </div>
+              <div id="roulette-multiplayer-seats" style="display: flex; justify-content: center; gap: 12px; pointer-events: auto; flex-wrap: wrap; width: 100%;">
+                <!-- Dynamic player seats go here -->
+              </div>
+            </div>
+            
+            <!-- Roulette Multiplayer Chat Overlay -->
+            <div id="roulette-chat-box" style="display: none; position: absolute; bottom: 140px; right: 16px; width: 260px; height: 180px; z-index: 110; background: rgba(9, 21, 16, 0.85); border: 2px solid #10b981; border-radius: 12px; flex-direction: column; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, sans-serif; pointer-events: auto; box-shadow: 0 4px 20px rgba(0,0,0,0.65);">
+              <!-- Chat Header -->
+              <div id="roulette-chat-header" style="background: rgba(16, 185, 129, 0.12); border-bottom: 1px solid rgba(16, 185, 129, 0.25); padding: 6px 10px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; cursor: grab; user-select: none;">
+                <span style="font-weight: bold; font-size: 10px; color: #6ee7b7; letter-spacing: 0.08em; text-transform: uppercase;">✥ TABLE CHAT (DRAG)</span>
+                <span style="width: 6px; height: 6px; background: #10b981; border-radius: 50%; box-shadow: 0 0 6px #10b981;"></span>
+              </div>
+              <!-- Message List -->
+              <div id="roulette-chat-messages" style="flex: 1; overflow-y: auto; padding: 8px; font-size: 11px; display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin;">
+                <div style="color: #6ee7b7; font-style: italic; font-size: 10px; opacity: 0.85; margin-bottom: 4px;">Welcome to the multiplayer table! Chat is active.</div>
+              </div>
+              <!-- Input Form -->
+              <div style="display: flex; border-top: 1px solid rgba(16, 185, 129, 0.2); background: rgba(9, 21, 16, 0.95); padding: 5px; gap: 4px; flex-shrink: 0;">
+                <input type="text" id="roulette-chat-input" placeholder="Type a message..." style="flex: 1; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; color: #fff; font-size: 10px; padding: 4px 8px; outline: none;" />
+                <button id="btn-roulette-chat-send" style="background: #10b981; border: none; border-radius: 6px; color: #fff; font-size: 10px; padding: 4px 10px; cursor: pointer; font-weight: bold; outline: none; transition: opacity 0.1s;">SEND</button>
+              </div>
+            </div>
+
+            <!-- 🎰 3D Real-Physics Roulette Panel (Demo 07) -->
+            <div id="roulette-overlay" class="plinko-overlay-panel" style="display: none; background: rgba(9, 21, 16, 0.9); border: 1px solid rgba(16, 185, 129, 0.3); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);">
+              
+              <!-- Camera Choice Modal (Inside Roulette Overlay for elegant containment) -->
+              <div id="roulette-camera-modal" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(9, 21, 16, 0.98); z-index: 100; flex-direction: column; justify-content: center; align-items: center; padding: 24px; border-radius: 12px; text-align: center;">
+                <div style="font-size: 40px; margin-bottom: 12px; filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4));">🎥</div>
+                <h4 style="font-size: 16px; font-weight: bold; color: #10b981; margin-bottom: 8px; letter-spacing: 0.05em; text-transform: uppercase;">Join Multiplayer Table</h4>
+                <p style="font-size: 11px; color: #a7f3d0; margin-bottom: 20px; line-height: 1.5; max-width: 280px; margin-left: auto; margin-right: auto;">Do you want to share your camera and microphone for a live WebRTC video call with other players around the table, or use a simple avatar?</p>
+                
+                <div style="display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 250px;">
+                  <button id="btn-roulette-cam-yes" class="plinko-primary-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); font-size: 12px; padding: 10px; font-weight: bold;">
+                    🎥 SHARE CAMERA &amp; JOIN
+                  </button>
+                  <button id="btn-roulette-cam-no" class="plinko-secondary-btn" style="font-size: 12px; padding: 10px; background: rgba(255,255,255,0.05); color: #cbd5e1; border-color: rgba(255,255,255,0.15); font-weight: bold;">
+                    👤 JOIN WITH AVATAR
+                  </button>
+                  <button id="btn-roulette-cam-cancel" style="font-size: 11px; background: none; border: none; color: #94a3b8; cursor: pointer; margin-top: 8px; text-decoration: underline; outline: none;">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+
+              <div class="plinko-header" style="border-bottom: 1px solid rgba(16, 185, 129, 0.25);">
+                <div class="plinko-header-row">
+                  <div class="plinko-title" style="color: #10b981;">🎰 3D PHYSICS ROULETTE</div>
+                  <button id="btn-roulette-close" class="plinko-header-btn" title="Minimize Panel" aria-label="Minimize Panel">✕</button>
+                </div>
+                <div class="plinko-subtitle" style="color: #6ee7b7;">REAL-TIME WORKER-THREADED ROTATION SOLVER</div>
+              </div>
+
+              <!-- Real Physics Engine Selector for Roulette -->
+              <div style="display: flex; align-items: center; justify-content: space-between; margin: 6px 10px 0 10px; padding: 8px 12px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 6px; font-size: 11px;">
+                <span style="color: #a7f3d0; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                  <span>⚛️</span> Physics Engine:
+                </span>
+                <select id="select-roulette-physics-engine" style="height: 28px; background: rgba(9, 21, 16, 0.95); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 5px; padding: 0 8px; color: #6ee7b7; font-size: 11px; font-weight: bold; cursor: pointer; outline: none;">
+                  <option value="ammo" selected>🚀 Ammo.js / Bullet 3D CCD</option>
+                  <option value="jolt">🎮 Jolt 3D Constraint Solver</option>
+                  <option value="cannon">📦 Cannon.js 3D Rigid Body</option>
+                  <option value="rapier">⚡ Rapier 3D WASM Solver</option>
+                  <option value="physx">🌐 PhysX Kinematic Solver</option>
+                  <option value="classic2d">⚡ Analytical JS Solver (Web Worker)</option>
+                </select>
+              </div>
+
+              <!-- Monaco Casino Global Synchronized Draw Status / Countdown -->
+              <div id="roulette-synchronized-draw-panel" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.05) 100%); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px; margin: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: inset 0 0 12px rgba(16, 185, 129, 0.08);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-weight: 800; font-size: 11px; color: #10b981; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
+                    <span style="width: 8px; height: 8px; background: #10b981; border-radius: 50%; box-shadow: 0 0 8px #10b981; display: inline-block;" id="roulette-sync-pulse"></span>
+                    MONACO DRAW STATUS
+                  </span>
+                  <span id="roulette-connection-badge" style="font-size: 10px; font-weight: 700; color: #34d399; text-transform: uppercase; background: rgba(52, 211, 153, 0.15); padding: 2px 6px; border-radius: 4px;">ONLINE</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                  <span style="font-size: 11px; color: #a7f3d0;">Next Draw Countdown:</span>
+                  <span id="roulette-countdown-timer" style="font-family: monospace; font-size: 20px; font-weight: bold; color: #fbbf24; text-shadow: 0 0 6px rgba(251, 191, 36, 0.4);">02:00</span>
+                </div>
+
+                <!-- Recent results ticker -->
+                <div style="display: flex; align-items: center; gap: 6px; margin-top: 6px; border-top: 1px solid rgba(16, 185, 129, 0.15); padding-top: 6px;">
+                  <span style="font-size: 10px; color: #6ee7b7; font-weight: bold; white-space: nowrap;">LAST DRAW RESULTS:</span>
+                  <div id="roulette-history-list" style="display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;">
+                    <span style="font-size: 10px; background: #ef4444; color: #fff; padding: 1px 5px; border-radius: 3px; font-weight: bold;">32</span>
+                    <span style="font-size: 10px; background: #1e293b; color: #fff; padding: 1px 5px; border-radius: 3px; font-weight: bold;">15</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Multiplayer Lobby Panel -->
+              <div id="roulette-multiplayer-panel" style="background: rgba(16, 37, 28, 0.7); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 8px; margin: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-weight: bold; font-size: 12px; color: #6ee7b7; display: flex; align-items: center; gap: 4px;">👥 MULTIPLAYER LOBBY</span>
+                  <span id="roulette-net-status" style="font-size: 10px; font-weight: 700; color: #ef4444; text-transform: uppercase; background: rgba(239, 68, 68, 0.1); padding: 2px 6px; border-radius: 4px;">Single Player</span>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                  <button id="btn-roulette-join-public" class="plinko-primary-btn" style="flex: 1; padding: 6px 10px; font-size: 11px; font-weight: bold; background: linear-gradient(135deg, #059669 0%, #047857 100%); border-color: #10b981;">🌐 JOIN PUBLIC TABLE</button>
+                  <button id="btn-roulette-leave-public" class="plinko-effect-btn" style="display: none; flex: 1; padding: 6px 10px; font-size: 11px; font-weight: bold; background: rgba(220, 38, 38, 0.2); border-color: #ef4444; color: #fca5a5;">✕ LEAVE TABLE</button>
+                </div>
+              </div>
+
+              <!-- Stats Box -->
+              <div class="plinko-stat-box" style="background: rgba(16, 37, 28, 0.5); border-color: rgba(16, 185, 129, 0.15);">
+                <div class="plinko-stat-cell">
+                  <span class="plinko-stat-label">💰 Credits</span>
+                  <span class="plinko-stat-value gold" id="roulette-credits-val">1000</span>
+                </div>
+                <div class="plinko-stat-cell">
+                  <span class="plinko-stat-label">🔥 Last Win</span>
+                  <span class="plinko-stat-value green" id="roulette-payout-val">0</span>
+                </div>
+                <div class="plinko-stat-cell" style="margin-top: 6px;">
+                  <span class="plinko-stat-label">🎯 Hit Pocket</span>
+                  <span class="plinko-stat-value" id="roulette-hit-val" style="color: #38bdf8;">--</span>
+                </div>
+                <div class="plinko-stat-cell" style="margin-top: 6px;">
+                  <span class="plinko-stat-label">🏆 High Score</span>
+                  <span class="plinko-stat-value gold" id="roulette-highscore-val">1000</span>
+                </div>
+              </div>
+
+              <!-- Bet Configuration -->
+              <div class="plinko-control-group" style="border-color: rgba(16, 185, 129, 0.15);">
+                <span class="plinko-group-label" style="color: #6ee7b7;">1. Set Bet Amount (Credits)</span>
+                <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
+                  <button class="plinko-size-btn roulette-bet-amt-btn active" data-amt="10">10</button>
+                  <button class="plinko-size-btn roulette-bet-amt-btn" data-amt="50">50</button>
+                  <button class="plinko-size-btn roulette-bet-amt-btn" data-amt="100">100</button>
+                  <button class="plinko-size-btn roulette-bet-amt-btn" data-amt="500">500</button>
+                </div>
+              </div>
+
+              <!-- Bet Selection Category -->
+              <div class="plinko-control-group" style="border-color: rgba(16, 185, 129, 0.15);">
+                <span class="plinko-group-label" style="color: #6ee7b7;">2. Choose Bet Placement</span>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px;">
+                  <button class="plinko-effect-btn roulette-bet-choice active" data-bet="red" style="background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fca5a5;">🔴 RED (2x)</button>
+                  <button class="plinko-effect-btn roulette-bet-choice" data-bet="black" style="background: rgba(30, 41, 59, 0.8); border-color: #64748b; color: #cbd5e1;">⚫ BLACK (2x)</button>
+                  <button class="plinko-effect-btn roulette-bet-choice" data-bet="even" style="grid-column: span 1;">EVEN (2x)</button>
+                  <button class="plinko-effect-btn roulette-bet-choice" data-bet="odd" style="grid-column: span 1;">ODD (2x)</button>
+                  <button class="plinko-effect-btn roulette-bet-choice" data-bet="zero" style="grid-column: span 2; background: rgba(16, 185, 129, 0.25); border-color: #10b981; color: #a7f3d0;">🟢 GREEN 0 (35x)</button>
+                </div>
+              </div>
+
+              <!-- Specific Number / Street / Double Street Bet -->
+              <div class="plinko-control-group" style="border-color: rgba(16, 185, 129, 0.15);">
+                <span class="plinko-group-label" style="color: #6ee7b7;">3. Or Bet on Single Number, Street, or Double Street</span>
+                <div style="display: flex; gap: 8px; margin-top: 6px; align-items: center;">
+                  <select id="roulette-specific-number" style="flex: 1; height: 32px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; padding: 0 10px; color: #e2e8f0; font-size: 12px; cursor: pointer; outline: none;">
+                    <option value="none" selected>-- No Selected Bet Option --</option>
+                    <optgroup label="Single Numbers (35:1 Payout)">
+                      <option value="0">0 (Green)</option>
+                      <option value="1">1 (Red)</option>
+                      <option value="2">2 (Black)</option>
+                      <option value="3">3 (Red)</option>
+                      <option value="4">4 (Black)</option>
+                      <option value="5">5 (Red)</option>
+                      <option value="6">6 (Black)</option>
+                      <option value="7">7 (Red)</option>
+                      <option value="8">8 (Black)</option>
+                      <option value="9">9 (Red)</option>
+                      <option value="10">10 (Black)</option>
+                      <option value="11">11 (Black)</option>
+                      <option value="12">12 (Red)</option>
+                      <option value="13">13 (Black)</option>
+                      <option value="14">14 (Red)</option>
+                      <option value="15">15 (Black)</option>
+                      <option value="16">16 (Red)</option>
+                      <option value="17">17 (Black)</option>
+                      <option value="18">18 (Red)</option>
+                      <option value="19">19 (Red)</option>
+                      <option value="20">20 (Black)</option>
+                      <option value="21">21 (Red)</option>
+                      <option value="22">22 (Black)</option>
+                      <option value="23">23 (Red)</option>
+                      <option value="24">24 (Black)</option>
+                      <option value="25">25 (Red)</option>
+                      <option value="26">26 (Black)</option>
+                      <option value="27">27 (Red)</option>
+                      <option value="28">28 (Black)</option>
+                      <option value="29">29 (Black)</option>
+                      <option value="30">30 (Red)</option>
+                      <option value="31">31 (Black)</option>
+                      <option value="32">32 (Red)</option>
+                      <option value="33">33 (Black)</option>
+                      <option value="34">34 (Red)</option>
+                      <option value="35">35 (Black)</option>
+                      <option value="36">36 (Red)</option>
+                    </optgroup>
+                    <optgroup label="Streets (11:1 Payout)">
+                      <option value="street_1">Street 1-2-3</option>
+                      <option value="street_2">Street 4-5-6</option>
+                      <option value="street_3">Street 7-8-9</option>
+                      <option value="street_4">Street 10-11-12</option>
+                      <option value="street_5">Street 13-14-15</option>
+                      <option value="street_6">Street 16-17-18</option>
+                      <option value="street_7">Street 19-20-21</option>
+                      <option value="street_8">Street 22-23-24</option>
+                      <option value="street_9">Street 25-26-27</option>
+                      <option value="street_10">Street 28-29-30</option>
+                      <option value="street_11">Street 31-32-33</option>
+                      <option value="street_12">Street 34-35-36</option>
+                    </optgroup>
+                    <optgroup label="Double Streets / Six-Lines (5:1 Payout)">
+                      <option value="sixline_1">Six-Line 1-6</option>
+                      <option value="sixline_2">Six-Line 4-9</option>
+                      <option value="sixline_3">Six-Line 7-12</option>
+                      <option value="sixline_4">Six-Line 10-15</option>
+                      <option value="sixline_5">Six-Line 13-18</option>
+                      <option value="sixline_6">Six-Line 16-21</option>
+                      <option value="sixline_7">Six-Line 19-24</option>
+                      <option value="sixline_8">Six-Line 22-27</option>
+                      <option value="sixline_9">Six-Line 25-30</option>
+                      <option value="sixline_10">Six-Line 28-33</option>
+                      <option value="sixline_11">Six-Line 31-36</option>
+                    </optgroup>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Run Controls -->
+              <div class="plinko-control-group" style="border: none; margin-bottom: 0; padding-bottom: 0;">
+                <span class="plinko-group-label" style="color: #6ee7b7;">4. Table Bet Actions &amp; Launch Ball</span>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px;">
+                  <button id="btn-roulette-clear-all" class="plinko-effect-btn" style="background: rgba(127, 29, 29, 0.4); border-color: #ef4444; color: #fca5a5; font-size: 11px; padding: 6px 2px; font-weight: 600;">✕ Clear All</button>
+                  <button id="btn-roulette-repeat" class="plinko-effect-btn" style="background: rgba(6, 95, 70, 0.4); border-color: #10b981; color: #6ee7b7; font-size: 11px; padding: 6px 2px; font-weight: 600;">⟳ Repeat</button>
+                  <button id="btn-roulette-clear-last" class="plinko-effect-btn" style="background: rgba(133, 77, 14, 0.4); border-color: #f59e0b; color: #fde68a; font-size: 11px; padding: 6px 2px; font-weight: 600;">↩ Clear Last</button>
+                </div>
+                <button id="btn-roulette-spin" class="plinko-primary-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-color: #34d399; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">🎰 SPIN &amp; DROP BALL</button>
+              </div>
+            </div>
+
+            <!-- 🎰 Roulette Top Gameplay HUD (Last 10 Results & Last Dropped Ball Number) -->
+            <div id="roulette-banner" class="roulette-banner-hud" style="display: none;">
+              <!-- 1. Last Dropped Ball Number -->
+              <div class="roulette-hud-item roulette-last-drop-box">
+                <span class="roulette-hud-label">LAST DROP</span>
+                <div id="roulette-last-drop-badge" class="roulette-ball-badge large none">--</div>
+              </div>
+
+              <!-- Sleek Separator -->
+              <div class="roulette-hud-sep"></div>
+
+              <!-- 2. Last 10 Results Strip -->
+              <div class="roulette-hud-item roulette-history-box">
+                <span class="roulette-hud-label">LAST 10</span>
+                <div id="roulette-last-10-strip" class="roulette-history-strip">
+                  <!-- Populated dynamically via updateRouletteUI() -->
+                </div>
+              </div>
+
+              <!-- Top Bar Bet Toggle Button -->
+              <button id="roulette-banner-toggle-bets-btn" class="roulette-banner-bets-btn" title="Toggle Roulette Bet UI" aria-label="Toggle Roulette Bet UI">
+                <span>⚙️ BETS</span>
+              </button>
+            </div>
+
+            <!-- 🎰 Desktop Button to Show Roulette Bet UI -->
+            <button id="roulette-desktop-show-btn" class="roulette-desktop-fab" style="display: none;">
+              <span>🎰 SHOW BET UI</span>
+            </button>
+
+            <!-- 🎰 Floating Mobile Button to Reopen Roulette Controls -->
+            <button id="roulette-mobile-fab" class="plinko-mobile-fab" style="display: none; background: #059669; border: 1px solid #34d399; box-shadow: 0 4px 16px rgba(5, 150, 105, 0.4);">
+              <span>⚙️ ROULETTE BETS</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="main.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function() {
+          navigator.serviceWorker.register("/sw.js").catch(function(err) {
+            console.log("ServiceWorker registration failed: ", err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

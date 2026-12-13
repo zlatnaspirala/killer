@@ -54,19 +54,6 @@ import { registerShowroomUI } from '../ui/ShowroomUI.js';
 import { registerConsoleTerminalUI } from '../ui/ConsoleTerminalUI.js';
 import { registerInputController } from '../ui/InputController.js';
 import { registerWorkspaceUI } from '../ui/WorkspaceUI.js';
-import { registerSlotMachineDemo } from '../../demos/SlotMachineDemo.js';
-import { registerSlidingPuzzleDemo } from '../../demos/SlidingPuzzleDemo.js';
-import { registerPlinkoDemo } from '../../demos/PlinkoDemo.js';
-import { registerRouletteDemo } from '../../demos/RouletteDemo.js';
-import { registerBingoDemo } from '../../demos/BingoDemo.js';
-import { registerPongDemo } from '../../demos/PongDemo.js';
-import { registerMobaHeroData } from '../../demos/moba/MobaHeroData.js';
-import { registerMobaShop } from '../../demos/moba/MobaShop.js';
-import { registerMobaAudio } from '../../demos/moba/MobaAudio.js';
-import { registerMobaEntities } from '../../demos/moba/MobaEntities.js';
-import { registerMobaCombat } from '../../demos/moba/MobaCombat.js';
-import { registerMobaRenderer } from '../../demos/moba/MobaRenderer.js';
-import { registerMobaGame } from '../../demos/moba/MobaGame.js';
 
 export class EngineApp {
   constructor() {
@@ -429,18 +416,7 @@ export class EngineApp {
     if (this.speechAnnouncer && this.state.demoScene) {
       this.speechAnnouncer.adaptForDemo(this.state.demoScene);
     }
-    if (isMobaDemo(this.state.demoScene)) {
-      this.initMobaDemo();
-    } else if (isPongDemo(this.state.demoScene)) {
-      this.initPongDemo();
-    } else if (isBingoDemo(this.state.demoScene)) {
-      this.initBingoDemo();
-    } else if (isRouletteDemo(this.state.demoScene)) {
-      this.initRouletteDemo();
-    } else if (isFpsDemo(this.state.demoScene)) {
-      this.sync3DBotsFromLobby();
-      this.showFpsStartupMenu();
-    }
+    this.applyDemoInitialConfig(this.state.demoScene);
 
     this.log("Pure Web JavaScript 3D Engine (WebGL2 / WebGPU) SRP pipeline initialized.", "success");
     this.log("First-Person & Orbit Camera bitmask input listeners ACTIVE.", "success");
@@ -448,6 +424,153 @@ export class EngineApp {
 
     this.initWebGpuBackend();
     requestAnimationFrame(this._renderLoopBound);
+  }
+
+  applyDemoInitialConfig(demoId) {
+    const newDemo = normalizeDemoId(demoId || this.state.demoScene);
+    this.state.demoScene = newDemo;
+    const camSelect = document.getElementById('camera-mode-select');
+    const isMobile = typeof this.isMobileDevice === 'function' ? this.isMobileDevice() : false;
+
+    if (isFpsDemo(newDemo)) {
+      this.state.cameraMode = 3;
+      if (camSelect) camSelect.value = "3";
+      this.state.camPos[0] = 0.0;
+      this.state.camPos[1] = 1.7;
+      this.state.camPos[2] = 5.0;
+      this.state.camYaw = 0.0;
+      this.state.camPitch = 0.0;
+      if (typeof this.initFpsStartupMenu === 'function') this.initFpsStartupMenu();
+      if (typeof this.sync3DBotsFromLobby === 'function') this.sync3DBotsFromLobby();
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      if (typeof this.showFpsStartupMenu === 'function') this.showFpsStartupMenu();
+      this.log("Loaded Demo 02: First-Person Shooter & Damage System", "info");
+    } else if (isMatrixDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.camRadius = 9.5;
+      this.state.camPitch = 0.15;
+      this.state.camYaw = 0.0;
+      this.state.camTarget[0] = 0; this.state.camTarget[1] = 0; this.state.camTarget[2] = 0;
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.log("Loaded PBR 5x5 Metallic vs Roughness Matrix", "info");
+    } else if (isTrefoilStudioDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.activeMesh = 3;
+      this.state.camRadius = 5.0;
+      this.state.camPitch = 0.3;
+      this.state.roughness = 0.15;
+      this.state.metallic = 0.95;
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.log("Loaded Trefoil Knot Multi-Light Studio", "info");
+    } else if (isPbrPreviewDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.camRadius = 4.5;
+      this.state.camTarget[0] = 0; this.state.camTarget[1] = 0; this.state.camTarget[2] = 0;
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.log("Loaded Single Object PBR Material Inspector", "info");
+    } else if (isCharacterDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.camRadius = 5.5;
+      this.state.camPitch = 0.25;
+      if (this.playerController && this.playerController.pos) {
+        this.state.camTarget[0] = this.playerController.pos[0];
+        this.state.camTarget[1] = this.playerController.pos[1] + 1.0;
+        this.state.camTarget[2] = this.playerController.pos[2];
+      }
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.log("Loaded Demo 01: GLB Character, Collision & Player Controller", "info");
+    } else if (isSlotMachineDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.camRadius = 5.2;
+      this.state.camPitch = 0.15;
+      this.state.camYaw = 0.0;
+      this.state.camTarget[0] = 0.0;
+      this.state.camTarget[1] = 0.2;
+      this.state.camTarget[2] = 0.0;
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.log("Loaded Demo 03: 3D Casino Slot Machine & Gold Coins Showcase", "info");
+      if (typeof this.initSlotMachineDemo === 'function') this.initSlotMachineDemo();
+    } else if (isSlidingPuzzleDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.camRadius = 4.2;
+      this.state.camPitch = 0.0;
+      this.state.camYaw = 0.0;
+      this.state.camTarget[0] = 0.0;
+      this.state.camTarget[1] = 1.3;
+      this.state.camTarget[2] = 0.0;
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.log("Loaded Demo 04: Dynamic 3D Sliding Puzzle & UV Splitter", "info");
+      if (typeof this.initSlidingPuzzleDemo === 'function') this.initSlidingPuzzleDemo();
+    } else if (isPlinkoDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.camRadius = isMobile ? 5.2 : 4.6;
+      this.state.camPitch = isMobile ? 0.08 : 0.1;
+      this.state.camYaw = 0.0;
+      this.state.camTarget[0] = 0.0;
+      this.state.camTarget[1] = 1.35;
+      this.state.camTarget[2] = 0.0;
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.log("Loaded Demo 05: 3D Plinko Cascade Showcase & Physics Engine", "info");
+      if (typeof this.initPlinkoDemo === 'function') this.initPlinkoDemo();
+    } else if (isRouletteDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.camRadius = isMobile ? 6.4 : 5.4;
+      this.state.camPitch = 0.76;
+      this.state.camYaw = 0.0;
+      this.state.camTarget[0] = 0.15;
+      this.state.camTarget[1] = 0.0;
+      this.state.camTarget[2] = 0.05;
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.log("Loaded Demo 06: 3D Physics-Engine Roulette Wheel Showcase", "info");
+      if (typeof this.initRouletteDemo === 'function') this.initRouletteDemo();
+    } else if (isBingoDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.camRadius = isMobile ? 6.8 : 5.2;
+      this.state.camPitch = 0.32;
+      this.state.camYaw = 0.22;
+      this.state.camTarget[0] = 0.0;
+      this.state.camTarget[1] = 1.15;
+      this.state.camTarget[2] = 0.0;
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.log("Loaded Demo 07: 3D Real-Physics Bingo & Diamond Drum Showcase", "info");
+      if (typeof this.initBingoDemo === 'function') this.initBingoDemo();
+    } else if (isMobaDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.camRadius = 16.0;
+      this.state.camPitch = 1.05;
+      this.state.camYaw = 0.0;
+      this.state.camTarget[0] = 0.0;
+      this.state.camTarget[1] = 0.0;
+      this.state.camTarget[2] = 0.0;
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.setShaderProgram(4);
+      this.log("Loaded Demo 09: MOBA Forest of Hollow Blood", "info");
+      if (typeof this.initMobaDemo === 'function') this.initMobaDemo();
+    } else if (isPongDemo(newDemo)) {
+      this.state.cameraMode = 0;
+      if (camSelect) camSelect.value = "0";
+      this.state.camRadius = isMobile ? 8.4 : 7.2;
+      this.state.camPitch = 0.88;
+      this.state.camYaw = 0.0;
+      this.state.camTarget[0] = 0.0;
+      this.state.camTarget[1] = 0.15;
+      this.state.camTarget[2] = 0.0;
+      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
+      this.log("Loaded Demo 08: Retro 3D Arcade Pong Showcase", "info");
+      if (typeof this.initPongDemo === 'function') this.initPongDemo();
+    } else {
+      this.log(`Loaded Demo: ${this.state.demoScene}`, "info");
+    }
   }
 
   parseOBJ(objText) {
@@ -1636,7 +1759,9 @@ void main() {
       if (e.target.closest('#fps-startup-overlay, .modal-overlay, button, input, select, .panel, .showroom-hud-top, .showroom-spec-card, .showroom-hud-bottom, #fps-pointerlock-banner, #puzzle-overlay, #slot-machine-overlay, #slot-mobile-bar, #slot-mobile-fab, #slot-mobile-spin-fab, .slot-mobile-fab, .slot-mobile-spin-fab, #slot-desktop-show-btn, .slot-desktop-show-btn, #plinko-overlay, .plinko-overlay-panel, .plinko-mobile-fab, #bingo-overlay, .bingo-overlay-panel, .bingo-mobile-fab, #bingo-banner, .bingo-banner-hud, #bingo-desktop-show-btn, .bingo-card, .bingo-cell, .fps-floating-fire-btn, .btn-touch-shoot')) return;
 
       if (isRouletteDemo(this.state.demoScene) || (this.rouletteState && this.rouletteState.active)) {
-        this.handleRouletteClick(e.clientX, e.clientY);
+        if (typeof this.handleRouletteClick === 'function') {
+          this.handleRouletteClick(e.clientX, e.clientY);
+        }
         return;
       }
 
@@ -1648,9 +1773,11 @@ void main() {
           } catch (err) {}
         }
       } else if (isSlidingPuzzleDemo(this.state.demoScene) && this.puzzleState) {
-        const hit = this.raycastSlidingPuzzle(e.clientX, e.clientY);
-        if (hit) {
-          this.handleSlidingPuzzleClick(hit.r, hit.c);
+        if (typeof this.raycastSlidingPuzzle === 'function' && typeof this.handleSlidingPuzzleClick === 'function') {
+          const hit = this.raycastSlidingPuzzle(e.clientX, e.clientY);
+          if (hit) {
+            this.handleSlidingPuzzleClick(hit.r, hit.c);
+          }
         }
       }
     });
@@ -1852,7 +1979,7 @@ void main() {
           this.pongState.tableTiltX = 0.0;
           this.pongState.tableTiltZ = 0.0;
           this.pongState.tableRotVelY = 0.0;
-          this.updatePongHUD();
+          if (typeof this.updatePongHUD === 'function') this.updatePongHUD();
           this.log("Proffi Pong: Table rotation & tilt reset to 0°.", "info");
         }
       }
@@ -1869,11 +1996,11 @@ void main() {
       const isMoba = (this.state.cameraMode === 4) || isMobaDemo(this.state.demoScene);
       if (isMoba && this.mobaState && this.mobaState.playing) {
         if (!e.repeat) {
-          if (k === 'q' || k === '1') { this.castMobaSpell(0); e.preventDefault(); }
-          else if (k === 'w' || k === '2') { this.castMobaSpell(1); e.preventDefault(); }
-          else if (k === 'e' || k === '3') { this.castMobaSpell(2); e.preventDefault(); }
-          else if (k === 'r' || k === '4') { this.castMobaSpell(3); e.preventDefault(); }
-          else if (k === 'a' || e.code === 'Space') { this.mobaTriggerPlayerAttack(); e.preventDefault(); }
+          if (k === 'q' || k === '1') { if (typeof this.castMobaSpell === 'function') this.castMobaSpell(0); e.preventDefault(); }
+          else if (k === 'w' || k === '2') { if (typeof this.castMobaSpell === 'function') this.castMobaSpell(1); e.preventDefault(); }
+          else if (k === 'e' || k === '3') { if (typeof this.castMobaSpell === 'function') this.castMobaSpell(2); e.preventDefault(); }
+          else if (k === 'r' || k === '4') { if (typeof this.castMobaSpell === 'function') this.castMobaSpell(3); e.preventDefault(); }
+          else if (k === 'a' || e.code === 'Space') { if (typeof this.mobaTriggerPlayerAttack === 'function') this.mobaTriggerPlayerAttack(); e.preventDefault(); }
         }
       }
     });
@@ -2002,150 +2129,7 @@ void main() {
         if (viewportDemoSelect && viewportDemoSelect.value !== newDemo) {
           viewportDemoSelect.value = newDemo;
         }
-        this.state.demoScene = newDemo;
-        const camSelect = document.getElementById('camera-mode-select');
-
-        if (isFpsDemo(newDemo)) {
-          this.state.cameraMode = 3;
-          if (camSelect) camSelect.value = "3";
-          this.state.camPos[0] = 0.0;
-          this.state.camPos[1] = 1.7;
-          this.state.camPos[2] = 5.0;
-          this.state.camYaw = 0.0;
-          this.state.camPitch = 0.0;
-          this.initFpsStartupMenu();
-          this.sync3DBotsFromLobby();
-          updateFPSOverlays();
-          this.showFpsStartupMenu();
-          this.log("Loaded Demo 02: First-Person Shooter & Damage System", "info");
-        } else if (isMatrixDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          this.state.camRadius = 9.5;
-          this.state.camPitch = 0.15;
-          this.state.camYaw = 0.0;
-          this.state.camTarget[0] = 0; this.state.camTarget[1] = 0; this.state.camTarget[2] = 0;
-          updateFPSOverlays();
-          this.log("Loaded PBR 5x5 Metallic vs Roughness Matrix", "info");
-        } else if (isTrefoilStudioDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          this.state.activeMesh = 3;
-          this.state.camRadius = 5.0;
-          this.state.camPitch = 0.3;
-          this.state.roughness = 0.15;
-          this.state.metallic = 0.95;
-          updateFPSOverlays();
-          this.log("Loaded Trefoil Knot Multi-Light Studio", "info");
-        } else if (isPbrPreviewDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          this.state.camRadius = 4.5;
-          this.state.camTarget[0] = 0; this.state.camTarget[1] = 0; this.state.camTarget[2] = 0;
-          updateFPSOverlays();
-          this.log("Loaded Single Object PBR Material Inspector", "info");
-        } else if (isCharacterDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          this.state.camRadius = 5.5;
-          this.state.camPitch = 0.25;
-          this.state.camTarget[0] = this.playerController.pos[0];
-          this.state.camTarget[1] = this.playerController.pos[1] + 1.0;
-          this.state.camTarget[2] = this.playerController.pos[2];
-          updateFPSOverlays();
-          this.log("Loaded Demo 01: GLB Character, Collision & Player Controller", "info");
-        } else if (isSlotMachineDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          this.state.camRadius = 5.2;
-          this.state.camPitch = 0.15;
-          this.state.camYaw = 0.0;
-          this.state.camTarget[0] = 0.0;
-          this.state.camTarget[1] = 0.2;
-          this.state.camTarget[2] = 0.0;
-          updateFPSOverlays();
-          this.log("Loaded Demo 03: 3D Casino Slot Machine & Gold Coins Showcase", "info");
-          this.initSlotMachineDemo();
-        } else if (isSlidingPuzzleDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          this.state.camRadius = 4.2;
-          this.state.camPitch = 0.0;
-          this.state.camYaw = 0.0;
-          this.state.camTarget[0] = 0.0;
-          this.state.camTarget[1] = 1.3;
-          this.state.camTarget[2] = 0.0;
-          updateFPSOverlays();
-          this.log("Loaded Demo 04: Dynamic 3D Sliding Puzzle & UV Splitter", "info");
-          this.initSlidingPuzzleDemo();
-        } else if (isPlinkoDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          const isMobile = this.isMobileDevice();
-          this.state.camRadius = isMobile ? 5.2 : 4.6;
-          this.state.camPitch = isMobile ? 0.08 : 0.1;
-          this.state.camYaw = 0.0;
-          this.state.camTarget[0] = 0.0;
-          this.state.camTarget[1] = 1.35;
-          this.state.camTarget[2] = 0.0;
-          updateFPSOverlays();
-          this.log("Loaded Demo 05: 3D Plinko Cascade Showcase & Physics Engine", "info");
-          this.initPlinkoDemo();
-        } else if (isRouletteDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          const isMobile = this.isMobileDevice();
-          this.state.camRadius = isMobile ? 6.4 : 5.4;
-          this.state.camPitch = 0.76;
-          this.state.camYaw = 0.0;
-          this.state.camTarget[0] = 0.15;
-          this.state.camTarget[1] = 0.0;
-          this.state.camTarget[2] = 0.05;
-          updateFPSOverlays();
-          this.log("Loaded Demo 06: 3D Physics-Engine Roulette Wheel Showcase", "info");
-          this.initRouletteDemo();
-        } else if (isBingoDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          const isMobile = this.isMobileDevice();
-          this.state.camRadius = isMobile ? 6.8 : 5.2;
-          this.state.camPitch = 0.32;
-          this.state.camYaw = 0.22;
-          this.state.camTarget[0] = 0.0;
-          this.state.camTarget[1] = 1.15;
-          this.state.camTarget[2] = 0.0;
-          updateFPSOverlays();
-          this.log("Loaded Demo 07: 3D Real-Physics Bingo & Diamond Drum Showcase", "info");
-          this.initBingoDemo();
-        } else if (isMobaDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          this.state.camRadius = 16.0;
-          this.state.camPitch = 1.05;
-          this.state.camYaw = 0.0;
-          this.state.camTarget[0] = 0.0;
-          this.state.camTarget[1] = 0.0;
-          this.state.camTarget[2] = 0.0;
-          updateFPSOverlays();
-          this.setShaderProgram(4);
-          this.log("Loaded Demo 09: MOBA Forest of Hollow Blood", "info");
-          this.initMobaDemo();
-        } else if (isPongDemo(newDemo)) {
-          this.state.cameraMode = 0;
-          if (camSelect) camSelect.value = "0";
-          const isMobile = this.isMobileDevice();
-          this.state.camRadius = isMobile ? 8.4 : 7.2;
-          this.state.camPitch = 0.88;
-          this.state.camYaw = 0.0;
-          this.state.camTarget[0] = 0.0;
-          this.state.camTarget[1] = 0.15;
-          this.state.camTarget[2] = 0.0;
-          updateFPSOverlays();
-          this.log("Loaded Demo 08: Retro 3D Arcade Pong Showcase", "info");
-          this.initPongDemo();
-        } else {
-          this.log(`Loaded Demo: ${this.state.demoScene}`, "info");
-        }
+        this.applyDemoInitialConfig(newDemo);
 
         if (this.speechAnnouncer) {
           this.speechAnnouncer.adaptForDemo(newDemo);
@@ -2701,7 +2685,7 @@ void main() {
         if (this.mobaAudioElement && !this.mobaAudioElement.paused) {
           this.mobaAudioElement.pause();
         }
-      } else if (!this._mobaMusicInitialized) {
+      } else if (!this._mobaMusicInitialized && typeof this.initMobaMusic === 'function') {
         this.initMobaMusic();
       }
 
@@ -2788,7 +2772,7 @@ void main() {
         this.tickNetworkSync(timestamp);
       }
 
-      if (isMoba) {
+      if (isMoba && typeof this.updateMobaGame === 'function') {
         this.updateMobaGame(dt);
       }
 
@@ -3715,24 +3699,24 @@ void main() {
           }
         }
       } else if (isSlotMachineDemo(ds)) {
-        this.updateSlotMachinePhysics(dt);
-        this.render3DSlotMachine(progInfo, timestamp);
+        if (typeof this.updateSlotMachinePhysics === 'function') this.updateSlotMachinePhysics(dt);
+        if (typeof this.render3DSlotMachine === 'function') this.render3DSlotMachine(progInfo, timestamp);
       } else if (isSlidingPuzzleDemo(ds)) {
-        this.render3DSlidingPuzzle(progInfo, timestamp);
+        if (typeof this.render3DSlidingPuzzle === 'function') this.render3DSlidingPuzzle(progInfo, timestamp);
       } else if (isPlinkoDemo(ds)) {
-        this.updatePlinkoPhysics(dt);
-        this.render3DPlinko(progInfo, timestamp);
+        if (typeof this.updatePlinkoPhysics === 'function') this.updatePlinkoPhysics(dt);
+        if (typeof this.render3DPlinko === 'function') this.render3DPlinko(progInfo, timestamp);
       } else if (isRouletteDemo(ds)) {
-        this.updateRoulettePhysics(dt);
-        this.render3DRoulette(progInfo, timestamp);
+        if (typeof this.updateRoulettePhysics === 'function') this.updateRoulettePhysics(dt);
+        if (typeof this.render3DRoulette === 'function') this.render3DRoulette(progInfo, timestamp);
       } else if (isBingoDemo(ds)) {
-        this.updateBingoPhysics(dt);
-        this.render3DBingo(progInfo, timestamp);
+        if (typeof this.updateBingoPhysics === 'function') this.updateBingoPhysics(dt);
+        if (typeof this.render3DBingo === 'function') this.render3DBingo(progInfo, timestamp);
       } else if (isPongDemo(ds)) {
-        this.updatePongPhysics(dt);
-        this.render3DPong(progInfo, timestamp);
+        if (typeof this.updatePongPhysics === 'function') this.updatePongPhysics(dt);
+        if (typeof this.render3DPong === 'function') this.render3DPong(progInfo, timestamp);
       } else if (isMoba) {
-        this.renderMobaScene(progInfo, timestamp);
+        if (typeof this.renderMobaScene === 'function') this.renderMobaScene(progInfo, timestamp);
       } else {
         const mesh = this.meshBuffers[this.state.activeMesh];
         if (mesh) {
@@ -4185,18 +4169,5 @@ registerShowroomUI(EngineApp);
 registerConsoleTerminalUI(EngineApp);
 registerInputController(EngineApp);
 registerWorkspaceUI(EngineApp);
-registerSlotMachineDemo(EngineApp);
-registerSlidingPuzzleDemo(EngineApp);
-registerPlinkoDemo(EngineApp);
-registerRouletteDemo(EngineApp);
-registerBingoDemo(EngineApp);
-registerPongDemo(EngineApp);
-registerMobaHeroData(EngineApp);
-registerMobaShop(EngineApp);
-registerMobaAudio(EngineApp);
-registerMobaEntities(EngineApp);
-registerMobaCombat(EngineApp);
-registerMobaRenderer(EngineApp);
-registerMobaGame(EngineApp);
 
 export { EngineApp as NativeApp };

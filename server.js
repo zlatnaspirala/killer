@@ -258,28 +258,50 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Static file serving: check root __dirname first, then dist/
-  let targetPath = pathname === '/' ? 'index.html' : pathname.replace(/^\//, '');
-  let filePath = path.join(__dirname, targetPath);
+  // Static file serving: check root __dirname, public/, then dist/
+  const PUBLIC_DIR = path.join(__dirname, 'public');
+  const demoQuery = parsedUrl.searchParams.get('demo');
+  const defaultHtmlCandidates = [
+    ...(demoQuery ? [path.join(PUBLIC_DIR, `${demoQuery.replace(/[^a-z0-9_-]/gi, '')}.html`)] : []),
+    path.join(PUBLIC_DIR, 'moba.html'),
+    path.join(DIST_DIR, 'index.html')
+  ];
+  const resolveDefaultHtml = () => defaultHtmlCandidates.find(p => fs.existsSync(p) && fs.statSync(p).isFile()) || path.join(DIST_DIR, 'index.html');
 
-  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(filePath, 'index.html');
-  }
+  let filePath = '';
+  if (pathname === '/' || pathname === '/index.html') {
+    filePath = resolveDefaultHtml();
+  } else {
+    const targetPath = pathname.replace(/^\//, '');
+    const candidates = [
+      path.join(__dirname, targetPath),
+      path.join(PUBLIC_DIR, targetPath),
+      path.join(DIST_DIR, targetPath)
+    ];
 
-  if (!fs.existsSync(filePath)) {
-    filePath = path.join(DIST_DIR, targetPath);
-    if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-      filePath = path.join(filePath, 'index.html');
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) {
+        if (fs.statSync(candidate).isDirectory()) {
+          const idx = path.join(candidate, 'index.html');
+          if (fs.existsSync(idx) && fs.statSync(idx).isFile()) {
+            filePath = idx;
+            break;
+          }
+        } else if (fs.statSync(candidate).isFile()) {
+          filePath = candidate;
+          break;
+        }
+      }
     }
-  }
 
-  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
-    if (pathname.includes('.') && !pathname.endsWith('.html')) {
-      res.writeHead(404, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' });
-      res.end(`Not Found: ${pathname}`);
-      return;
+    if (!filePath) {
+      if (pathname.includes('.') && !pathname.endsWith('.html')) {
+        res.writeHead(404, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' });
+        res.end(`Not Found: ${pathname}`);
+        return;
+      }
+      filePath = resolveDefaultHtml();
     }
-    filePath = path.join(fs.existsSync(path.join(__dirname, 'index.html')) ? __dirname : DIST_DIR, 'index.html');
   }
 
   const ext = path.extname(filePath).toLowerCase();

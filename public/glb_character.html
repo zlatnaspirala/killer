@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-demo="glb_character">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Killer — GLB Character & Collision</title>
+    <meta name="description" content="GLB Character, swept capsule collision, and player controller powered by Killer WebGL2 JS Engine." />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.__KILLER_DEMO__ = "glb_character";</script>
+  </head>
+  <body class="app-body">
+    <div id="app-root">
+      <main class="main-tab-viewport">
+        <div class="tab-content active" id="tab-viewport">
+          <div class="canvas-container" id="canvas-container" tabindex="0">
+            <canvas id="engine-canvas"></canvas>
+
+            <!-- Minimal In-Game 30/60 FPS Badge -->
+            <div id="gameplay-fps-badge" class="gameplay-fps-badge" style="position: absolute; top: 12px; right: 14px; z-index: 100; pointer-events: none; user-select: none; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #34d399; background: rgba(5, 10, 20, 0.75); border: 1px solid rgba(52, 211, 153, 0.35); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+              <span id="fps-counter">60.0 FPS</span>
+            </div>
+            
+            <!-- Interactive 3D Vertex/Triangle Debug Telemetry Overlay (Controlled by DEBUG_RENDER_DATA) -->
+            <div id="debug-overlay-canvas" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120; overflow: hidden;"></div>
+
+            <!-- Mobile Touch Virtual Joystick & Controls HUD Overlay -->
+            <div class="mobile-touch-overlay" id="mobile-touch-overlay">
+              <!-- Left Virtual Joystick for WASD Movement / Camera Strafe -->
+              <div class="joystick-container" id="joystick-left-container">
+                <div class="joystick-base" id="joystick-left-base">
+                  <div class="joystick-crosshair">
+                    <span class="j-axis j-n">W</span>
+                    <span class="j-axis j-s">S</span>
+                    <span class="j-axis j-w">A</span>
+                    <span class="j-axis j-e">D</span>
+                  </div>
+                  <div class="joystick-knob" id="joystick-left-knob"></div>
+                </div>
+                <span class="joystick-label">JOYSTICK (WASD)</span>
+              </div>
+
+              <!-- Right Touch Look Zone Hint -->
+              <div class="touch-look-hint" id="touch-look-hint">
+                <span class="touch-look-text">👆 SWIPE CANVAS TO LOOK / ROTATE</span>
+              </div>
+
+              <!-- Mobile Quick Action Pad (Elevate Up/Down, Sprint, Camera Toggle, Reset) -->
+              <div class="mobile-action-pad" id="mobile-action-pad">
+                <button class="btn-touch-action btn-touch-shoot" id="btn-touch-shoot" title="Shoot Weapon (Touch / Tap)">🔥 SHOOT</button>
+                <button class="btn-touch-action btn-touch-up" id="btn-touch-up" title="Jump (Space)">▲ JUMP</button>
+                <button class="btn-touch-action btn-touch-down" id="btn-touch-down" title="Descend in Free-Fly (Q)">▼ DOWN</button>
+                <button class="btn-touch-action btn-touch-sprint" id="btn-touch-sprint" title="Toggle 1.3x Sprint Boost">⚡ SPRINT</button>
+                <button class="btn-touch-action btn-touch-cam" id="btn-touch-cam" title="Toggle FP / Orbit Camera">🎥 CAM</button>
+                <button class="btn-touch-action btn-touch-reset" id="btn-touch-reset" title="Reset Camera View">🎯 RESET</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="main.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function() {
+          navigator.serviceWorker.register("/sw.js").catch(function(err) {
+            console.log("ServiceWorker registration failed: ", err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

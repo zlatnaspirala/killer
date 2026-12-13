@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en" data-demo="fps_shooter">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Killer — Quake Arena FPS</title>
+    <meta name="description" content="First-Person Shooter & Damage System arena powered by Killer WebGL2 JS Engine." />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.__KILLER_DEMO__ = "fps_shooter";</script>
+  </head>
+  <body class="app-body">
+    <div id="app-root">
+      <main class="main-tab-viewport">
+        <div class="tab-content active" id="tab-viewport">
+          <div class="canvas-container" id="canvas-container" tabindex="0">
+            <canvas id="engine-canvas"></canvas>
+
+            <!-- Minimal In-Game 30/60 FPS Badge -->
+            <div id="gameplay-fps-badge" class="gameplay-fps-badge" style="position: absolute; top: 12px; right: 14px; z-index: 100; pointer-events: none; user-select: none; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #34d399; background: rgba(5, 10, 20, 0.75); border: 1px solid rgba(52, 211, 153, 0.35); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+              <span id="fps-counter">60.0 FPS</span>
+            </div>
+            
+            <!-- Interactive 3D Vertex/Triangle Debug Telemetry Overlay (Controlled by DEBUG_RENDER_DATA) -->
+            <div id="debug-overlay-canvas" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120; overflow: hidden;"></div>
+
+            <!-- FPS Shooter Center Crosshair & Hitmarker HUD Overlay -->
+            <div class="fps-crosshair-overlay" id="fps-crosshair-overlay" style="display: none;">
+              <div class="fps-reticle">
+                <div class="fps-reticle-dot"></div>
+                <div class="fps-reticle-line top"></div>
+                <div class="fps-reticle-line bottom"></div>
+                <div class="fps-reticle-line left"></div>
+                <div class="fps-reticle-line right"></div>
+              </div>
+              <div class="fps-hitmarker" id="fps-hitmarker"></div>
+            </div>
+
+            <!-- Full Screen Red Damage Flash Overlay -->
+            <div class="fps-damage-flash" id="fps-damage-flash"></div>
+
+            <!-- Floating 3D Damage Indicator Container -->
+            <div class="damage-container" id="damage-container"></div>
+
+            <!-- FPS Floating Quick-Fire Touch Button (Mobile & Desktop) -->
+            <button id="fps-floating-fire-btn" class="fps-floating-fire-btn" style="display: none;" title="Fire Weapon (Click / Double-Click / Touch / Tap)">
+              <span class="fire-icon">🔥</span>
+              <span class="fire-text">SHOOT</span>
+            </button>
+
+            <!-- FPS Shooter Pointer Lock Prompt / Banner -->
+            <div class="fps-pointerlock-banner" id="fps-pointerlock-banner" style="display: none;">
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; flex-wrap: wrap; gap: 8px;">
+                <span id="fps-banner-text">🎯 <b>FPS Shooter Active</b>: Click / Double-Click / Touch / Tap to Shoot &bull; [E] or [Enter] &bull; Press <b>ESC</b> for Menu</span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <button id="btn-fps-sky-fx-toggle" class="btn-action" style="background: rgba(14, 165, 233, 0.25); border: 1px solid #0ea5e9; color: #38bdf8; padding: 4px 10px; font-weight: bold; border-radius: 6px; cursor: pointer; white-space: nowrap;" title="Cycle Sky Atmosphere &amp; Crazy FX">🌌 Sky FX: Crazy</button>
+                  <button id="btn-fps-cheap-mat-toggle" class="btn-action" style="background: rgba(16, 185, 129, 0.25); border: 1px solid #10b981; color: #34d399; padding: 4px 10px; font-weight: bold; border-radius: 6px; cursor: pointer; white-space: nowrap;" title="Toggle Cheap Low-Cost Material for Mobile 60-120 FPS">⚡ Cheap Mat: ON (Mobile 60+ FPS)</button>
+                  <button id="btn-open-fps-menu" class="btn-action" style="background: rgba(6, 182, 212, 0.25); border: 1px solid #06b6d4; color: #38bdf8; padding: 4px 10px; font-weight: bold; border-radius: 6px; cursor: pointer; white-space: nowrap;" onclick="if (window.showFpsStartupMenu) window.showFpsStartupMenu(); else if (window.app &amp;&amp; window.app.showFpsStartupMenu) window.app.showFpsStartupMenu();">🎮 Arena Menu</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- FPS Startup Menu & Multiplayer Lobby Overlay (Demo 07) -->
+            <div class="fps-startup-overlay" id="fps-startup-overlay" style="display: none;">
+              <div class="fps-menu-card">
+                <!-- Header Banner -->
+                <div class="fps-menu-header">
+                  <div class="fps-menu-title-group">
+                    <span class="fps-badge-tag">DEMO 02 &bull; WEBGL2 JS ENGINE</span>
+                    <h2 class="fps-menu-title">⚡ QUAKE ARENA FPS &amp; LOBBY</h2>
+                    <p class="fps-menu-sub">Fast-Paced Arena Combat &bull; Modular JS Kinematics &bull; WebRTC / WS Synchronization</p>
+                  </div>
+                  <button class="fps-menu-close-btn" id="btn-close-fps-menu" title="Close Menu (Return to Arena)" onclick="if (window.hideFpsStartupMenu) window.hideFpsStartupMenu(); else if (window.app &amp;&amp; window.app.hideFpsStartupMenu) window.app.hideFpsStartupMenu();">✕</button>
+                </div>
+
+                <!-- Main Content Grid -->
+                <div class="fps-menu-grid">
+                  <!-- Column 1: Match & Arena Settings -->
+                  <div class="fps-menu-col">
+                    <div class="fps-menu-section">
+                      <h3 class="fps-section-heading">🗺️ Select Arena Map</h3>
+                      <div class="fps-map-grid" id="fps-map-select-grid">
+                        <div class="fps-map-card active" data-map="q3dm17">
+                          <div class="map-card-thumb map-q3dm17">
+                            <span class="map-tag">POPULAR</span>
+                          </div>
+                          <div class="map-card-info">
+                            <span class="map-name">The Longest Yard (q3dm17)</span>
+                            <span class="map-desc">Low-gravity void platforms, bounce pads, rocket launchers &amp; railguns.</span>
+                          </div>
+                        </div>
+
+                        <div class="fps-map-card" data-map="ztn">
+                          <div class="map-card-thumb map-ztn"></div>
+                          <div class="map-card-info">
+                            <span class="map-name">Tourney Arena 3 (ztn3)</span>
+                            <span class="map-desc">Duel-focused layout with double jump ramps and plasma corridors.</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="fps-menu-section">
+                      <h3 class="fps-section-heading">⚙️ Champion Loadout &amp; Team</h3>
+                      <div class="fps-form-row">
+                        <div class="fps-form-group">
+                          <label class="fps-label">Player Alias:</label>
+                          <input type="text" id="fps-player-name" class="fps-input" value="Ranger" placeholder="Enter Callsign..." />
+                        </div>
+                        <div class="fps-form-group">
+                          <label class="fps-label">Champion Skin:</label>
+                          <select id="fps-player-skin" class="fps-select">
+                            <option value="Mutant" selected>👹 Mutant Monster (character2/monster.glb)</option>
+                            <option value="Phantam">Phantam Cyber-Suit</option>
+                            <option value="Visor">Visor Cyber-Gladiator</option>
+                            <option value="Sarge">Sarge Veteran</option>
+                            <option value="Doom">Doom Slayer Alpha</option>
+                            <option value="Anarki">Anarki Hover-Skater</option>
+                          </select>
+                        </div>
+                        <div class="fps-form-group">
+                          <label class="fps-label">Team / Faction:</label>
+                          <select id="fps-player-team" class="fps-select">
+                            <option value="Red" selected>🔴 Red Team</option>
+                            <option value="Blue">🔵 Blue Team</option>
+                            <option value="FFA">⚔️ Free For All</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <!-- 🎵 Audio & Music Settings -->
+                      <div class="fps-form-row" style="margin-top: 10px;">
+                        <div class="fps-form-group">
+                          <label class="fps-label">🎵 Background Music:</label>
+                          <select id="fps-music-toggle" class="fps-select">
+                            <option value="on" selected>🔊 Music ON</option>
+                            <option value="off">🔇 Music OFF</option>
+                          </select>
+                        </div>
+                        <div class="fps-form-group">
+                          <label class="fps-label">💥 Sound Effects (SFX):</label>
+                          <select id="fps-sfx-toggle" class="fps-select">
+                            <option value="on" selected>🔊 SFX ON</option>
+                            <option value="off">🔇 SFX OFF</option>
+                          </select>
+                        </div>
+                        <div class="fps-form-group">
+                          <label class="fps-label">🧟 Zombie Voice Density:</label>
+                          <select id="fps-zombie-density" class="fps-select">
+                            <option value="high" selected>💀 High (Fierce)</option>
+                            <option value="medium">🧟 Medium</option>
+                            <option value="low">💤 Low / Silent</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <!-- 👾 3D GLB Character & Combat Bot Mesh -->
+                      <div class="fps-form-group" style="margin-top: 10px;">
+                        <label class="fps-label">👾 3D GLB Combat Model &amp; Dynamic Skeletal Rig:</label>
+                        <select id="fps-model-glb-select" class="fps-select" style="border: 1px solid #c084fc; font-weight: bold; color: #f3e8ff; background: rgba(88, 28, 135, 0.45);">
+                          <option value="assets/models/character2/monster.glb" selected>👹 Mutant Monster (character2/monster.glb) • 5 Dynamic Skeletal Animations</option>
+                          <option value="assets/models/character1/soldier.glb">🎖️ Mixamo Soldier (character1/soldier.glb) • Classic Combat Rig</option>
+                        </select>
+                      </div>
+
+                      <!-- 🚀 Performance & Material Profile Settings -->
+                      <div class="fps-form-group" style="margin-top: 10px;">
+                        <label class="fps-label">🚀 Mobile Performance &amp; Material Engine:</label>
+                        <select id="fps-material-profile-select" class="fps-select" style="border: 1px solid #10b981; font-weight: bold; color: #10b981; background: rgba(6, 78, 59, 0.4);">
+                          <option value="cheap" selected>⚡ Cheap Mobile Material (Zero Noise ALU • 60-120 FPS Max Smoothness)</option>
+                          <option value="filament_pbr">✨ Filament Studio PBR (Cook-Torrance GGX &amp; Procedural Synthesizers)</option>
+                        </select>
+                      </div>
+
+                      <!-- 🌌 Sky Dome Atmosphere & Material Effects -->
+                      <div class="fps-form-group" style="margin-top: 10px;">
+                        <label class="fps-label">🌌 Cosmic Sky Atmosphere &amp; Material FX:</label>
+                        <select id="fps-sky-fx-select" class="fps-select" style="border: 1px solid #38bdf8; font-weight: bold; color: #38bdf8; background: rgba(14, 116, 144, 0.4);">
+                          <option value="crazy" selected>🔥 Crazy Cyber Shield &amp; Cosmic Nebula (Full FX)</option>
+                          <option value="cosmic">🌌 Cosmic Nebula &amp; Twinkling Starfield</option>
+                          <option value="pristine">✨ Pristine Seamless Celestial Sky (Clean)</option>
+                        </select>
+                      </div>
+
+                      <!-- 🔥 Shoot & Fire Options -->
+                      <div class="fps-form-row" style="margin-top: 10px;">
+                        <div class="fps-form-group">
+                          <label class="fps-label">🔥 Shoot / Fire Trigger Option:</label>
+                          <select id="fps-fire-trigger-select" class="fps-select" style="border: 1px solid #f87171; font-weight: bold; color: #fca5a5; background: rgba(127, 29, 29, 0.35);">
+                            <option value="both" selected>⚡ Double-Click, Touch &amp; Single-Click (All)</option>
+                            <option value="dblclick">⚡ Double-Click &amp; Double-Tap Only</option>
+                            <option value="click">🎯 Single-Click &amp; Tap Only</option>
+                            <option value="keys_only">⌨️ Keys [E], [Enter] &amp; Touch Button Only</option>
+                          </select>
+                        </div>
+                        <div class="fps-form-group">
+                          <label class="fps-label">🔴 On-Screen Shoot Button:</label>
+                          <select id="fps-fire-button-display" class="fps-select">
+                            <option value="auto" selected>📱 Auto (Touch &amp; Mobile Only)</option>
+                            <option value="always">🔥 Always Visible (Desktop &amp; Mobile)</option>
+                            <option value="hidden">❌ Hidden</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="fps-form-group" style="margin-top: 10px;">
+                        <label class="fps-label">Primary Weapon Loadout:</label>
+                        <div class="fps-loadout-grid">
+                          <button class="fps-loadout-btn active" data-weapon="plasma">⚡ Plasma Rifle (25 DMG / 50 m/s)</button>
+                          <button class="fps-loadout-btn" data-weapon="rocket">🚀 Rocket Launcher (85 DMG Splash)</button>
+                          <button class="fps-loadout-btn" data-weapon="railgun">🎯 Railgun (100 DMG Instant)</button>
+                          <button class="fps-loadout-btn" data-weapon="hmg">💥 Heavy Machine Gun (15 DMG High-ROF)</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Column 2: Live Lobby, Bots & Network Pipeline -->
+                  <div class="fps-menu-col">
+                    <div class="fps-menu-section">
+                      <div class="section-title-row">
+                        <h3 class="fps-section-heading">👥 Matchmaking Lobby Players</h3>
+                        <span class="fps-badge-count" id="fps-lobby-player-count">1 / 10 Players</span>
+                      </div>
+
+                      <div class="fps-lobby-players-box" id="fps-lobby-players-list">
+                        <!-- Dynamic player list from server state / bots -->
+                      </div>
+
+                      <div class="fps-lobby-actions-row">
+                        <button class="fps-secondary-btn" id="btn-fps-add-bot">🤖 Add AI Bot</button>
+                        <button class="fps-secondary-btn" id="btn-fps-clear-bots">🧹 Clear Bots</button>
+                        <button class="fps-secondary-btn" id="btn-fps-sync-lobby">🔄 Refresh State</button>
+                      </div>
+                    </div>
+
+                    <div class="fps-menu-section">
+                      <h3 class="fps-section-heading">🌐 Network Pipeline Status</h3>
+                      <div class="fps-net-status-box">
+                        <div class="net-status-row">
+                          <span class="net-label">Active Transport:</span>
+                          <span class="net-val" id="fps-net-transport-val">WebSocket / WebRTC</span>
+                        </div>
+                        <div class="net-status-row">
+                          <span class="net-label">Media Server SFU:</span>
+                          <span class="net-val" id="fps-net-mediaserver-val">OpenVidu / KMS</span>
+                        </div>
+                        <div class="net-status-row">
+                          <span class="net-label">Roundtrip Ping:</span>
+                          <span class="net-val ping" id="fps-net-ping-val">18 ms</span>
+                        </div>
+                        <div class="net-status-row">
+                          <span class="net-label">Lobby Status:</span>
+                          <span class="net-val ready" id="fps-net-lobby-status">READY TO SPAWN</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Footer Action Buttons -->
+                <div class="fps-menu-footer">
+                  <div class="fps-footer-left">
+                    <span class="fps-hint-text">💡 Press <b>ESC</b> during gameplay to re-open menu or release mouse pointer.</span>
+                  </div>
+                  <div class="fps-footer-right">
+                    <button class="fps-start-btn" id="btn-start-fps-match" onclick="if (window.startFpsMatch) window.startFpsMatch(); else if (window.app &amp;&amp; window.app.startFpsMatch) window.app.startFpsMatch();">
+                      <span class="btn-icon">⚡</span>
+                      <span>ENTER ARENA &amp; START MATCH</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Item Pickup Toast Notification Overlay -->
+            <div class="item-pickup-toast" id="item-pickup-toast"></div>
+
+            <!-- FPS Quake-Style Player Status HUD (Health, Armor, Ammo, Powerups) -->
+            <div class="fps-player-hud" id="fps-player-hud" style="display: none;">
+              <div class="hud-stat-cell health-cell" id="hud-health-cell">
+                <span class="hud-stat-icon">❤️</span>
+                <div class="hud-stat-info">
+                  <span class="hud-stat-name">HEALTH</span>
+                  <span class="hud-stat-num" id="hud-val-health">100</span>
+                </div>
+              </div>
+
+              <div class="hud-stat-cell armor-cell" id="hud-armor-cell">
+                <span class="hud-stat-icon" id="hud-armor-icon">🛡️</span>
+                <div class="hud-stat-info">
+                  <span class="hud-stat-name" id="hud-armor-label">ARMOR</span>
+                  <span class="hud-stat-num" id="hud-val-armor">50</span>
+                </div>
+              </div>
+
+              <div class="hud-stat-cell ammo-cell" id="hud-ammo-cell">
+                <span class="hud-stat-icon">⚡</span>
+                <div class="hud-stat-info">
+                  <span class="hud-stat-name">ENERGY CELLS</span>
+                  <span class="hud-stat-num" id="hud-val-ammo">100</span>
+                </div>
+              </div>
+
+              <!-- Powerup Status Timers Container -->
+              <div class="hud-powerups-list" id="hud-powerups-list">
+                <!-- Dynamic powerup badges (Quad Damage, Haste, Regen) -->
+              </div>
+            </div>
+
+            <!-- FPS Weapon HUD -->
+            <div class="fps-weapon-hud" id="fps-weapon-hud" style="display: none;">
+              <span class="weapon-title">⚡ Plasma Bolt Rifle</span>
+              <div class="weapon-stats">
+                <span>DMG: <b id="hud-weapon-dmg">25 HP</b></span>
+                <span>VEL: <b id="hud-weapon-vel">50 m/s</b></span>
+                <span>POWERUP: <b id="hud-weapon-mult" style="color:#38bdf8;">1.0x</b></span>
+                <span>SHOOT: <b id="hud-fire-trigger" style="color:#f87171;">Click / Dbl-Tap / [E]</b></span>
+              </div>
+            </div>
+
+            <!-- Mobile Touch Virtual Joystick & Controls HUD Overlay -->
+            <div class="mobile-touch-overlay" id="mobile-touch-overlay">
+              <!-- Left Virtual Joystick for WASD Movement / Camera Strafe -->
+              <div class="joystick-container" id="joystick-left-container">
+                <div class="joystick-base" id="joystick-left-base">
+                  <div class="joystick-crosshair">
+                    <span class="j-axis j-n">W</span>
+                    <span class="j-axis j-s">S</span>
+                    <span class="j-axis j-w">A</span>
+                    <span class="j-axis j-e">D</span>
+                  </div>
+                  <div class="joystick-knob" id="joystick-left-knob"></div>
+                </div>
+                <span class="joystick-label">JOYSTICK (WASD)</span>
+              </div>
+
+              <!-- Right Touch Look Zone Hint -->
+              <div class="touch-look-hint" id="touch-look-hint">
+                <span class="touch-look-text">👆 SWIPE CANVAS TO LOOK / ROTATE</span>
+              </div>
+
+              <!-- Mobile Quick Action Pad (Elevate Up/Down, Sprint, Camera Toggle, Reset) -->
+              <div class="mobile-action-pad" id="mobile-action-pad">
+                <button class="btn-touch-action btn-touch-shoot" id="btn-touch-shoot" title="Shoot Weapon (Touch / Tap)">🔥 SHOOT</button>
+                <button class="btn-touch-action btn-touch-up" id="btn-touch-up" title="Jump (Space)">▲ JUMP</button>
+                <button class="btn-touch-action btn-touch-down" id="btn-touch-down" title="Descend in Free-Fly (Q)">▼ DOWN</button>
+                <button class="btn-touch-action btn-touch-sprint" id="btn-touch-sprint" title="Toggle 1.3x Sprint Boost">⚡ SPRINT</button>
+                <button class="btn-touch-action btn-touch-cam" id="btn-touch-cam" title="Toggle FP / Orbit Camera">🎥 CAM</button>
+                <button class="btn-touch-action btn-touch-reset" id="btn-touch-reset" title="Reset Camera View">🎯 RESET</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="main.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function() {
+          navigator.serviceWorker.register("/sw.js").catch(function(err) {
+            console.log("ServiceWorker registration failed: ", err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

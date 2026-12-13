@@ -3,7 +3,20 @@
  * Maps canonical JavaScript demo identifiers to their modular SRP modules.
  */
 
-export const DEFAULT_DEMO_ID = 'moba';
+export function resolveDefaultDemoId() {
+  if (typeof window !== 'undefined') {
+    try {
+      const urlParam = new URLSearchParams(window.location.search).get('demo');
+      if (urlParam) return normalizeDemoId(urlParam);
+    } catch (e) {}
+    if (window.__KILLER_DEMO__) {
+      return normalizeDemoId(window.__KILLER_DEMO__);
+    }
+  }
+  return 'moba';
+}
+
+export const DEFAULT_DEMO_ID = resolveDefaultDemoId();
 
 export const DEMO_SCENES = [
   {

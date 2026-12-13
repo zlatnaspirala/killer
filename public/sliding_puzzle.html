@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-demo="sliding_puzzle">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Killer — 3D Sliding Puzzle</title>
+    <meta name="description" content="Dynamic 3D Sliding Puzzle with UV splitting and live webcam textures powered by Killer WebGL2 JS Engine." />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.__KILLER_DEMO__ = "sliding_puzzle";</script>
+  </head>
+  <body class="app-body">
+    <div id="app-root">
+      <main class="main-tab-viewport">
+        <div class="tab-content active" id="tab-viewport">
+          <div class="canvas-container" id="canvas-container" tabindex="0">
+            <canvas id="engine-canvas"></canvas>
+
+            <!-- Minimal In-Game 30/60 FPS Badge -->
+            <div id="gameplay-fps-badge" class="gameplay-fps-badge" style="position: absolute; top: 12px; right: 14px; z-index: 100; pointer-events: none; user-select: none; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #34d399; background: rgba(5, 10, 20, 0.75); border: 1px solid rgba(52, 211, 153, 0.35); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+              <span id="fps-counter">60.0 FPS</span>
+            </div>
+            
+            <!-- Interactive 3D Vertex/Triangle Debug Telemetry Overlay (Controlled by DEBUG_RENDER_DATA) -->
+            <div id="debug-overlay-canvas" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120; overflow: hidden;"></div>
+
+            <!-- 🧩 3D Sliding Puzzle Interactive Panel (Demo 10) -->
+            <div id="puzzle-overlay" class="puzzle-overlay-panel" style="display: none;">
+              <div class="puzzle-header">
+                <div class="puzzle-title">🧩 3D SLIDING PUZZLE</div>
+                <div class="puzzle-subtitle">DYNAMIC UV SPLITTING &amp; JS PHYSICS WORKER</div>
+              </div>
+
+              <!-- Stats Box -->
+              <div class="puzzle-stat-box">
+                <div class="puzzle-stat-cell">
+                  <span class="puzzle-stat-label">🔢 Moves</span>
+                  <span class="puzzle-stat-value" id="puzzle-moves-val">0</span>
+                </div>
+                <div class="puzzle-stat-cell">
+                  <span class="puzzle-stat-label">🏆 Status</span>
+                  <span class="puzzle-stat-value" id="puzzle-status-val" style="color: #10b981;">SOLVED</span>
+                </div>
+              </div>
+
+              <!-- Grid Size selector -->
+              <div class="puzzle-control-group">
+                <span class="puzzle-group-label">1. Grid Dimension</span>
+                <div class="puzzle-grid-selector" id="puzzle-grid-size-selector">
+                  <button class="puzzle-size-btn active" data-size="3">3x3</button>
+                  <button class="puzzle-size-btn" data-size="4">4x4</button>
+                  <button class="puzzle-size-btn" data-size="5">5x5</button>
+                </div>
+              </div>
+
+              <!-- Primary Actions -->
+              <div class="puzzle-control-group">
+                <span class="puzzle-group-label">2. Shuffle & Play</span>
+                <button id="btn-puzzle-shuffle" class="puzzle-primary-btn">🔀 SHUFFLE TILES</button>
+                <button id="btn-puzzle-reset" class="puzzle-secondary-btn" style="margin-top: 6px;">🔄 RESET TO SOLVED</button>
+              </div>
+
+              <!-- 📹 Live Player Web Camera Direct in Puzzle (User Feature) -->
+              <div class="puzzle-control-group">
+                <span class="puzzle-group-label">3. Live Player Web Camera</span>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  <button id="btn-puzzle-webcam-toggle" class="puzzle-primary-btn" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(6, 182, 212, 0.45)); border: 1.5px solid #10b981; color: #a7f3d0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <span>📹</span> <span id="puzzle-webcam-btn-text">START LIVE CAMERA PUZZLE</span>
+                  </button>
+                  <div id="puzzle-webcam-preview-container" style="display: none; position: relative; border-radius: 8px; overflow: hidden; border: 1.5px solid rgba(16, 185, 129, 0.45); background: #050a14;">
+                    <video id="puzzle-webcam-video" playsinline muted autoplay style="width: 100%; height: 130px; object-fit: cover; transform: scaleX(-1); display: block;"></video>
+                    <div id="puzzle-webcam-live-badge" style="position: absolute; top: 6px; left: 8px; background: rgba(0,0,0,0.75); padding: 3px 8px; border-radius: 4px; font-size: 9px; color: #34d399; font-weight: bold; display: flex; align-items: center; gap: 5px; border: 1px solid rgba(16,185,129,0.3);">
+                      <span id="puzzle-webcam-dot" style="display:inline-block; width:7px; height:7px; background:#10b981; border-radius:50%;"></span>
+                      <span id="puzzle-webcam-status-label">LIVE STREAMING TO PUZZLE</span>
+                    </div>
+                    <div style="display: flex; gap: 6px; padding: 6px; background: rgba(10, 15, 30, 0.9);">
+                      <button id="btn-puzzle-webcam-snap" class="puzzle-secondary-btn" style="flex: 1; font-size: 10px; padding: 5px 6px; cursor: pointer;">📸 FREEZE SELFIE</button>
+                      <button id="btn-puzzle-webcam-live" class="puzzle-secondary-btn" style="flex: 1; font-size: 10px; padding: 5px 6px; border-color: #10b981; color: #6ee7b7; cursor: pointer;">▶ LIVE VIDEO</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Custom Image Upload -->
+              <div class="puzzle-control-group">
+                <span class="puzzle-group-label">4. Custom Texture Image</span>
+                <div class="puzzle-upload-zone" id="puzzle-drop-zone">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom:6px; color:#06b6d4;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                  <span style="font-size:11px; text-align:center;">Drag &amp; Drop or Click here to upload custom image</span>
+                  <input type="file" id="puzzle-image-file" accept="image/*" style="display:none;" />
+                </div>
+              </div>
+
+              <!-- Predefined Textures Gallery -->
+              <div class="puzzle-control-group">
+                <span class="puzzle-group-label">5. Preset Materials</span>
+                <div class="puzzle-preset-grid" id="puzzle-preset-grid">
+                  <div class="puzzle-preset-card active" data-texture="assets/textures/tex01.webp" style="background-image: url('assets/textures/tex01.webp');" title="Default Abstract">
+                    <span class="preset-label">Abstract</span>
+                  </div>
+                  <div class="puzzle-preset-card" data-texture="assets/textures/matrix1.webp" style="background-image: url('assets/textures/matrix1.webp');" title="Matrix Grid Pattern">
+                    <span class="preset-label">Matrix</span>
+                  </div>
+                  <div class="puzzle-preset-card" data-texture="assets/textures/dark-rock.webp" style="background-image: url('assets/textures/dark-rock.webp');" title="Basalt Rock Texture">
+                    <span class="preset-label">Rock</span>
+                  </div>
+                  <div class="puzzle-preset-card" data-texture="assets/textures/floor1.webp" style="background-image: url('assets/textures/floor1.webp');" title="Aesthetic Marble Tiles">
+                    <span class="preset-label">Marble</span>
+                  </div>
+                  <div class="puzzle-preset-card" data-texture="assets/textures/gold-2.webp" style="background-image: url('assets/textures/gold-2.webp');" title="Lustrous Gold Foil">
+                    <span class="preset-label">Gold</span>
+                  </div>
+                  <div class="puzzle-preset-card" data-texture="assets/textures/xrp.webp" style="background-image: url('assets/textures/xrp.webp');" title="XRP Cyber Blue Coin">
+                    <span class="preset-label">XRP Blue</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 🧩 Sliding Puzzle Banner Info -->
+            <div id="puzzle-banner" class="puzzle-banner" style="display: none;">
+              <span>🧩 <b>Demo 05 Active: 3D Sliding Puzzle</b> &bull; Drag to rotate camera view &bull; Click adjacent blocks next to empty slot to slide!</span>
+              <span id="puzzle-stats-summary" style="color: #06b6d4; font-weight: bold;">Moves: 0 | Grid: 3x3</span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="main.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function() {
+          navigator.serviceWorker.register("/sw.js").catch(function(err) {
+            console.log("ServiceWorker registration failed: ", err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

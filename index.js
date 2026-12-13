@@ -91,21 +91,6 @@ import { VS_SKY, FS_SKY } from './src/shaders/SkyShaders.js';
 import { VS_BILLBOARD, FS_BILLBOARD } from './src/shaders/BillboardShaders.js';
 import { VS_QUAD, FS_POSTPROCESS } from './src/shaders/PostProcessShaders.js';
 
-// Demos
-import { SlotMachineDemoExtension, registerSlotMachineDemo } from './demos/SlotMachineDemo.js';
-import { SlidingPuzzleDemoExtension, registerSlidingPuzzleDemo } from './demos/SlidingPuzzleDemo.js';
-import { PlinkoDemoExtension, registerPlinkoDemo } from './demos/PlinkoDemo.js';
-import { RouletteDemoExtension, registerRouletteDemo } from './demos/RouletteDemo.js';
-import { BingoDemoExtension, registerBingoDemo } from './demos/BingoDemo.js';
-import { PongDemoExtension, registerPongDemo } from './demos/PongDemo.js';
-import { MobaHeroDataExtension, registerMobaHeroData } from './demos/moba/MobaHeroData.js';
-import { MobaShopExtension, registerMobaShop } from './demos/moba/MobaShop.js';
-import { MobaAudioExtension, registerMobaAudio } from './demos/moba/MobaAudio.js';
-import { MobaEntitiesExtension, registerMobaEntities } from './demos/moba/MobaEntities.js';
-import { MobaCombatExtension, registerMobaCombat } from './demos/moba/MobaCombat.js';
-import { MobaRendererExtension, registerMobaRenderer } from './demos/moba/MobaRenderer.js';
-import { MobaGameExtension, registerMobaGame } from './demos/moba/MobaGame.js';
-
 // Populate universal killer object using lazy getters to prevent Temporal Dead Zone (TDZ)
 // issues during circular ES module dependency evaluation.
 const killerProps = {
@@ -206,35 +191,7 @@ const killerProps = {
   VS_BILLBOARD: () => VS_BILLBOARD,
   FS_BILLBOARD: () => FS_BILLBOARD,
   VS_QUAD: () => VS_QUAD,
-  FS_POSTPROCESS: () => FS_POSTPROCESS,
-
-  // Demos
-  SlotMachineDemoExtension: () => SlotMachineDemoExtension,
-  registerSlotMachineDemo: () => registerSlotMachineDemo,
-  SlidingPuzzleDemoExtension: () => SlidingPuzzleDemoExtension,
-  registerSlidingPuzzleDemo: () => registerSlidingPuzzleDemo,
-  PlinkoDemoExtension: () => PlinkoDemoExtension,
-  registerPlinkoDemo: () => registerPlinkoDemo,
-  RouletteDemoExtension: () => RouletteDemoExtension,
-  registerRouletteDemo: () => registerRouletteDemo,
-  BingoDemoExtension: () => BingoDemoExtension,
-  registerBingoDemo: () => registerBingoDemo,
-  PongDemoExtension: () => PongDemoExtension,
-  registerPongDemo: () => registerPongDemo,
-  MobaHeroDataExtension: () => MobaHeroDataExtension,
-  registerMobaHeroData: () => registerMobaHeroData,
-  MobaShopExtension: () => MobaShopExtension,
-  registerMobaShop: () => registerMobaShop,
-  MobaAudioExtension: () => MobaAudioExtension,
-  registerMobaAudio: () => registerMobaAudio,
-  MobaEntitiesExtension: () => MobaEntitiesExtension,
-  registerMobaEntities: () => registerMobaEntities,
-  MobaCombatExtension: () => MobaCombatExtension,
-  registerMobaCombat: () => registerMobaCombat,
-  MobaRendererExtension: () => MobaRendererExtension,
-  registerMobaRenderer: () => registerMobaRenderer,
-  MobaGameExtension: () => MobaGameExtension,
-  registerMobaGame: () => registerMobaGame
+  FS_POSTPROCESS: () => FS_POSTPROCESS
 };
 
 for (const [propName, getterFn] of Object.entries(killerProps)) {

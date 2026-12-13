@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" data-demo="pong">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Killer — Retro 3D Arcade Pong</title>
+    <meta name="description" content="Retro 3D Arcade Pong with AI bot, local 2P, and online WebRTC video chat." />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.__KILLER_DEMO__ = "pong";</script>
+  </head>
+  <body class="app-body">
+    <div id="app-root">
+      <main class="main-tab-viewport">
+        <div class="tab-content active" id="tab-viewport">
+          <div class="canvas-container" id="canvas-container" tabindex="0">
+            <canvas id="engine-canvas"></canvas>
+
+            <!-- Minimal In-Game 30/60 FPS Badge -->
+            <div id="gameplay-fps-badge" class="gameplay-fps-badge" style="position: absolute; top: 12px; right: 14px; z-index: 100; pointer-events: none; user-select: none; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #34d399; background: rgba(5, 10, 20, 0.75); border: 1px solid rgba(52, 211, 153, 0.35); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+              <span id="fps-counter">60.0 FPS</span>
+            </div>
+            
+            <!-- Interactive 3D Vertex/Triangle Debug Telemetry Overlay (Controlled by DEBUG_RENDER_DATA) -->
+            <div id="debug-overlay-canvas" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120; overflow: hidden;"></div>
+
+            <!-- 🏓 Pong Floating Viewport Top Banner HUD -->
+            <div id="pong-banner" class="pong-banner-hud" style="display: none;">
+              <div class="pong-score-cell">
+                <div id="pong-left-score" class="pong-score-badge cyan">0</div>
+                <div class="pong-score-divider">:</div>
+                <div id="pong-right-score" class="pong-score-badge red">0</div>
+              </div>
+              <div class="pong-hud-info">
+                <div id="pong-mode-badge" class="pong-hud-mode-tag">🤖 SOLO VS BOT</div>
+                <div id="pong-hud-status" class="pong-hud-status">Serve in 2s...</div>
+              </div>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <div id="pong-proffi-badge" class="pong-hud-proffi-tag" title="Professional Rotating Table: Use Joystick or Q/E to rotate table 360° and tilt">
+                  <span style="color: #fbbf24; font-weight: 900;">🏆 PRO</span>
+                  <span id="pong-table-rot-info" style="color: #38bdf8; font-size: 11px; margin-left: 2px;">0°</span>
+                </div>
+                <button id="btn-pong-reset-table" class="pong-hud-btn" title="Reset Table Rotation & Tilt (0°)">
+                  <span>🎯 0° TABLE</span>
+                </button>
+                <button id="btn-pong-open-mode" class="pong-hud-btn" title="Choose Pong Game Mode">
+                  <span>⚙️ MODE</span>
+                </button>
+                <button id="btn-pong-toggle-video" class="pong-hud-btn" title="Toggle Live WebRTC Video Chat">
+                  <span>🎥 VIDEO</span>
+                </button>
+                <button id="btn-pong-reset" class="pong-hud-btn" title="Reset Match Score">
+                  <span>🔄 RESET</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 🏓 Pong Live Video Chat Seats Overlay -->
+            <div id="pong-video-seats-container" class="pong-video-seats-container" style="display: none;">
+              <!-- Left Seat: Player 1 (You / Host) -->
+              <div id="pong-seat-left" class="pong-video-seat">
+                <div class="pong-video-frame">
+                  <video id="pong-local-video" autoplay playsinline muted class="mirrored"></video>
+                  <div id="pong-local-avatar" class="pong-avatar-placeholder">
+                    <div class="pong-avatar-circle" style="background: #0284c7;">P1</div>
+                    <span style="font-size: 10px; color: #38bdf8; font-weight: bold;">YOU</span>
+                  </div>
+                </div>
+                <span id="pong-seat-left-name" class="pong-seat-name" style="color: #38bdf8;">Player 1 (You)</span>
+                <div class="pong-seat-ctrls">
+                  <button id="btn-pong-toggle-cam" class="pong-seat-ctrl-btn" title="Toggle Webcam">📹 CAM</button>
+                  <button id="btn-pong-toggle-mic" class="pong-seat-ctrl-btn" title="Mute/Unmute Mic">🎤 MIC</button>
+                </div>
+              </div>
+
+              <!-- Right Seat: Player 2 (Bot / Opponent) -->
+              <div id="pong-seat-right" class="pong-video-seat opponent">
+                <div class="pong-video-frame">
+                  <video id="pong-remote-video" autoplay playsinline style="display: none;"></video>
+                  <div id="pong-remote-avatar" class="pong-avatar-placeholder">
+                    <div class="pong-avatar-circle" style="background: #e11d48;" id="pong-remote-avatar-circle">BOT</div>
+                    <span id="pong-remote-tag" style="font-size: 10px; color: #f43f5e; font-weight: bold;">AI BOT</span>
+                  </div>
+                </div>
+                <span id="pong-seat-right-name" class="pong-seat-name" style="color: #f43f5e;">AI Opponent</span>
+                <div class="pong-seat-ctrls">
+                  <span id="pong-seat-right-status" style="font-size: 9px; color: #94a3b8; text-align: center; width: 100%;">Online Sync</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 🏓 Pong Mode Selection Ask Popup Modal -->
+            <div id="pong-mode-modal" class="pong-modal-backdrop" style="display: none !important;">
+              <div class="pong-modal-card">
+                <div class="pong-modal-header">
+                  <div class="pong-modal-title">🏓 RETRO 3D ARCADE PONG</div>
+                  <div class="pong-modal-subtitle">SELECT MATCH MODE &amp; REAL-TIME SETTINGS</div>
+                </div>
+
+                <div class="pong-mode-options">
+                  <!-- Mode 1: Solo vs Bot -->
+                  <div class="pong-mode-card active" id="pong-card-solo" data-mode="solo">
+                    <div class="pong-mode-icon">🤖</div>
+                    <div class="pong-mode-text">
+                      <div class="pong-mode-title">
+                        <span>I wanna play solo (bot)</span>
+                        <span class="pong-mode-badge">Single Player</span>
+                      </div>
+                      <div class="pong-mode-desc">Play arcade duel against an AI bot with predictive tracking. Controls: [W]/[S], Arrow Keys or Touch/Mouse.</div>
+                    </div>
+                  </div>
+
+                  <!-- Mode 2: Man vs Man (Two players on same keyboard) -->
+                  <div class="pong-mode-card" id="pong-card-local2p" data-mode="local_2p">
+                    <div class="pong-mode-icon">👥</div>
+                    <div class="pong-mode-text">
+                      <div class="pong-mode-title">
+                        <span>Man vs Man (two players on same keyboard)</span>
+                        <span class="pong-mode-badge" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border-color: rgba(168, 85, 247, 0.3);">Local 2P</span>
+                      </div>
+                      <div class="pong-mode-desc">Same keyboard showdown! Player 1 (Left): [W] / [S] | Player 2 (Right): [▲] Up / [▼] Down.</div>
+                    </div>
+                  </div>
+
+                  <!-- Mode 3: Play Online -->
+                  <div class="pong-mode-card" id="pong-card-online" data-mode="online">
+                    <div class="pong-mode-icon">🌐</div>
+                    <div class="pong-mode-text">
+                      <div class="pong-mode-title">
+                        <span>Play online</span>
+                        <span class="pong-mode-badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3);">Multiplayer</span>
+                      </div>
+                      <div class="pong-mode-desc">Real-time match with live video &amp; voice chat, synchronized paddles, and low latency!</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Solo Sub-Options (Bot Difficulty) -->
+                <div class="pong-options-subgrid" id="pong-bot-diff-row">
+                  <span class="pong-setting-label">🤖 Bot AI Difficulty:</span>
+                  <div class="pong-diff-btn-group">
+                    <button type="button" class="pong-diff-btn" data-diff="easy">Casual</button>
+                    <button type="button" class="pong-diff-btn active" data-diff="medium">Pro</button>
+                    <button type="button" class="pong-diff-btn" data-diff="hard">Master</button>
+                  </div>
+                </div>
+
+                <!-- Video Chat Feature Toggle (Similar to Roulette) -->
+                <div class="pong-options-subgrid">
+                  <label class="pong-video-toggle-container">
+                    <input type="checkbox" id="pong-enable-cam-chk">
+                    <span class="pong-setting-label">🎥 Enable WebRTC Video Chat (Webcam &amp; Mic like in Roulette)</span>
+                  </label>
+                </div>
+
+                <div class="pong-modal-footer">
+                  <button id="btn-pong-start-match" class="pong-btn-start">
+                    <span>⚡ START MATCH</span>
+                  </button>
+                  <button id="btn-pong-modal-close" class="pong-btn-cancel">Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="main.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function() {
+          navigator.serviceWorker.register("/sw.js").catch(function(err) {
+            console.log("ServiceWorker registration failed: ", err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

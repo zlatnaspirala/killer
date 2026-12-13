@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="en" data-demo="moba">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Killer — MOBA Forest of Hollow Blood</title>
+    <meta name="description" content="MOBA Forest of Hollow Blood powered by Killer Pure Web JavaScript WebGL2 3D Engine." />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.__KILLER_DEMO__ = "moba";</script>
+  </head>
+  <body class="app-body">
+    <div id="app-root">
+      <main class="main-tab-viewport">
+        <div class="tab-content active" id="tab-viewport">
+          <div class="canvas-container" id="canvas-container" tabindex="0">
+            <canvas id="engine-canvas"></canvas>
+
+            <!-- Minimal In-Game 30/60 FPS Badge -->
+            <div id="gameplay-fps-badge" class="gameplay-fps-badge" style="position: absolute; top: 12px; right: 14px; z-index: 100; pointer-events: none; user-select: none; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #34d399; background: rgba(5, 10, 20, 0.75); border: 1px solid rgba(52, 211, 153, 0.35); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+              <span id="fps-counter">60.0 FPS</span>
+            </div>
+            
+            <!-- Interactive 3D Vertex/Triangle Debug Telemetry Overlay (Controlled by DEBUG_RENDER_DATA) -->
+            <div id="debug-overlay-canvas" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120; overflow: hidden;"></div>
+
+            <!-- ========================================== -->
+            <!-- 🩸 MOBA Forest of Hollow Blood Overlay (Demo 10) -->
+            <!-- ========================================== -->
+            <div id="moba-overlay" style="display: none;" class="absolute inset-0 z-40 flex flex-col font-sans select-none pointer-events-none">
+              <!-- FLOATING COMBAT TEXT CONTAINER -->
+              <div id="moba-combat-text-container" class="absolute inset-0 pointer-events-none overflow-hidden z-30"></div>
+
+              <!-- TOP HUD (Tron HP & Match Status) -->
+              <div id="moba-hud-top" class="w-full flex justify-between items-center px-2 sm:px-6 py-1.5 sm:py-2.5 bg-gradient-to-b from-black/40 to-transparent pointer-events-auto">
+                <!-- RED TEAM TRON -->
+                <div class="flex items-center space-x-1.5 sm:space-x-3 bg-black/20 border border-red-500/20 px-2 sm:px-3 py-1 rounded-lg">
+                  <div class="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 bg-red-600 rounded-full animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]"></div>
+                  <div>
+                    <div class="text-[8px] sm:text-[9px] text-red-400 font-bold tracking-wider">RED TRON</div>
+                    <div class="w-16 sm:w-32 bg-black/50 h-2 sm:h-2.5 rounded-full overflow-hidden border border-red-500/30 mt-0.5">
+                      <div id="moba-red-tron-hp" class="bg-gradient-to-r from-red-600 to-red-400 h-full transition-all duration-300" style="width: 100%;"></div>
+                    </div>
+                    <div class="text-[8px] text-red-300 mt-0.5 text-right font-mono" id="moba-red-tron-hp-text">2000/2000</div>
+                  </div>
+                </div>
+
+                <!-- MATCH STATISTICS -->
+                <div class="flex flex-col items-center bg-black/20 border border-white/10 px-3 sm:px-5 py-1 rounded-xl text-center">
+                  <div class="text-[9px] sm:text-[10px] text-amber-400 font-extrabold tracking-widest uppercase">HOLLOW BLOOD</div>
+                  <div class="flex items-center space-x-3 sm:space-x-5 mt-0.5">
+                    <span id="moba-red-kills" class="text-base sm:text-lg font-black text-red-500 font-mono">0</span>
+                    <span id="moba-timer" class="text-xs sm:text-sm font-bold text-slate-200 font-mono">00:00</span>
+                    <span id="moba-black-kills" class="text-base sm:text-lg font-black text-sky-400 font-mono">0</span>
+                  </div>
+                </div>
+
+                <!-- BLACK TEAM TRON -->
+                <div class="flex items-center space-x-1.5 sm:space-x-3 bg-black/20 border border-sky-500/20 px-2 sm:px-3 py-1 rounded-lg">
+                  <div>
+                    <div class="text-[8px] sm:text-[9px] text-sky-400 font-bold tracking-wider text-right">BLACK TRON</div>
+                    <div class="w-16 sm:w-32 bg-black/50 h-2 sm:h-2.5 rounded-full overflow-hidden border border-sky-500/30 mt-0.5">
+                      <div id="moba-black-tron-hp" class="bg-gradient-to-r from-sky-600 to-sky-400 h-full transition-all duration-300" style="width: 100%;"></div>
+                    </div>
+                    <div class="text-[8px] text-sky-300 mt-0.5 text-left font-mono" id="moba-black-tron-hp-text">2000/2000</div>
+                  </div>
+                  <div class="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 bg-sky-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(56,189,248,0.8)]"></div>
+                </div>
+              </div>
+
+              <!-- Floating Music, SFX & About Controls (Positioned down to safely avoid touching Tron UI) -->
+              <div id="moba-audio-controls" class="absolute top-18 left-2 sm:top-20 sm:left-auto sm:right-6 z-20 pointer-events-auto flex flex-col sm:flex-row items-start sm:items-center space-y-1 sm:space-y-0 sm:space-x-2">
+                <button id="moba-game-btn-toggle-music" class="bg-black/60 hover:bg-black/80 border border-amber-500/50 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl text-[9.5px] sm:text-xs font-bold text-amber-400 transition-all cursor-pointer flex items-center space-x-1 sm:space-x-1.5 shadow-lg backdrop-blur-sm">
+                  <span>🎵 Music:</span> <span class="font-black" id="moba-game-music-status-txt">ON</span>
+                </button>
+                <button id="moba-game-btn-toggle-effects" class="bg-black/60 hover:bg-black/80 border border-amber-500/50 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl text-[9.5px] sm:text-xs font-bold text-amber-400 transition-all cursor-pointer flex items-center space-x-1 sm:space-x-1.5 shadow-lg backdrop-blur-sm">
+                  <span>🔊 SFX:</span> <span class="font-black" id="moba-game-effects-status-txt">ON</span>
+                </button>
+                <button id="moba-game-btn-about" class="bg-black/60 hover:bg-black/80 border border-slate-500/50 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl text-[9.5px] sm:text-xs font-bold text-slate-300 transition-all cursor-pointer flex items-center space-x-1 sm:space-x-1.5 shadow-lg backdrop-blur-sm">
+                  <span>📜 Info</span>
+                </button>
+              </div>
+
+              <!-- UPPER GAMEPLAY NOTIFICATION / ALERT (Pinned high at top-8 sm:top-10, safely above music/sfx controls at top-18) -->
+              <div id="moba-alert-wrapper" class="absolute top-8 sm:top-10 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex justify-center w-full max-w-sm sm:max-w-lg px-2">
+                <div id="moba-alert" class="bg-black/85 border border-amber-500/60 text-amber-400 px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-black tracking-wide shadow-2xl transition-all duration-300 transform scale-0 pointer-events-auto text-center truncate max-w-full backdrop-blur-sm">
+                  ARISSA SLAYS ENEMY CREEP!
+                </div>
+              </div>
+
+              <!-- RESPAWN TIMER OVERLAY / HERO FALLEN POPUP (Shown when player is dead, guaranteed above all UI elements) -->
+              <div id="moba-respawn-overlay" class="absolute inset-0 bg-black/35 flex flex-col items-center justify-center pointer-events-none z-[80] hidden transition-all duration-300">
+                <div class="bg-slate-950/90 border border-red-500/30 p-5 sm:p-6 rounded-2xl flex flex-col items-center max-w-sm text-center shadow-[0_0_25px_rgba(239,68,68,0.25)] pointer-events-auto">
+                  <span class="text-3xl sm:text-4xl drop-shadow-md">💀</span>
+                  <h2 class="text-lg sm:text-xl font-black text-rose-400 tracking-wider mt-1.5 uppercase drop-shadow">YOU HAVE FALLEN</h2>
+                  <!-- SHAMEFUL DEATH BADGE & LABEL (Dead from Creep or Tower) -->
+                  <div id="moba-shame-badge" class="hidden mt-2 px-3 py-1.5 rounded-xl bg-red-950/95 border-2 border-red-500 text-red-200 text-[11px] sm:text-xs font-black tracking-wider uppercase animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.7)] items-center space-x-1.5 justify-center">
+                    <span>🤦</span>
+                    <span id="moba-shame-badge-text">SHAMEFUL DEATH! (+2s PENALTY)</span>
+                  </div>
+                  <p class="text-[11px] sm:text-xs text-slate-200/90 mt-1.5 leading-relaxed drop-shadow">Wait for respawn or use <strong class="text-cyan-300 font-bold">Magic Reborn</strong> potion from your inventory to half cut respawn time!</p>
+                  <div class="text-3xl sm:text-4xl font-black font-mono text-amber-300 mt-3 animate-pulse drop-shadow" id="moba-respawn-countdown">15.0s</div>
+                  <div class="text-[10px] sm:text-xs text-amber-400 font-bold mt-1" id="moba-respawn-penalty-text">+3s respawn penalty per death</div>
+                </div>
+              </div>
+
+              <!-- HUD MIDDLE AREA (Attack & Shop action triggers) -->
+              <div class="flex-1 flex flex-col justify-end items-center pointer-events-none p-2 sm:p-4 relative">
+                <!-- Floating Zoom Indicator for Two-Finger Pinch Gesture -->
+                <div id="mobile-zoom-indicator" class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-black/95 border border-cyan-400/50 text-cyan-300 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide shadow-2xl transition-opacity duration-300 opacity-0 flex items-center space-x-2">
+                  <span id="mobile-zoom-icon">🔍</span>
+                  <span id="mobile-zoom-text">Zoom: 18.5x (RTS)</span>
+                </div>
+
+                <!-- Action Controls: Shop Button on the right side -->
+                <div id="moba-middle-action-buttons" class="w-full flex justify-end items-end pointer-events-none mb-3 sm:mb-12 md:mb-16 px-2 sm:px-4 z-30">
+                  <div class="flex flex-col items-end space-y-1.5 pointer-events-auto">
+                    <!-- Base Shop [B] Button -->
+                    <button id="moba-btn-shop" class="flex items-center space-x-1.5 bg-gradient-to-r from-amber-600/90 to-amber-500/90 hover:from-amber-600 hover:to-amber-500 border border-amber-400/40 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-xl shadow-lg transition-all text-white font-bold text-[10.5px] sm:text-xs cursor-pointer active:scale-95">
+                      <span>🛒 BASE SHOP [B]</span>
+                    </button>
+                    <div class="hidden sm:block bg-black/50 px-2 py-0.5 rounded text-[9px] text-slate-300 border border-white/10">
+                      <span class="text-amber-400 font-bold">1 2 3 4</span> or <span class="text-amber-400 font-bold">Q W E R</span>: Magic
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- BOTTOM PANEL (Portrait, HP/Mana, Spells, Inventory, Gold) -->
+              <div id="moba-hud-bottom" class="absolute bottom-0 left-0 right-0 bg-black/70 backdrop-blur-md border-t border-white/20 px-2 py-1 sm:px-3 sm:py-1.5 flex flex-col justify-between pointer-events-auto z-50 shadow-2xl gap-1 max-w-full min-h-[76px] sm:min-h-[88px] sm:h-24 md:min-h-[96px] md:h-28 opacity-60 hover:opacity-95 active:opacity-95 transition-opacity duration-200">
+                <!-- Interactive Independent Tooltip/Description Floating Banner (Anchored cleanly above footer, guaranteed never covered) -->
+                <div id="moba-hud-description" class="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 bg-slate-950/95 border border-amber-500/80 px-3 py-1.5 rounded-lg text-center text-amber-300 text-[10px] sm:text-[12.5px] font-black tracking-wide transition-all duration-200 pointer-events-none opacity-0 select-none z-[100] shadow-[0_8px_30px_rgba(0,0,0,0.95)] max-w-[94%] sm:max-w-xl w-max flex items-center justify-center space-x-2">
+                  <span class="text-amber-400">🔮</span>
+                  <span id="moba-hud-description-text" class="text-slate-100 font-bold">Hover or touch an item or ability to view description.</span>
+                </div>
+
+                <!-- TOP TIER: HERO STATUS, HP/MANA BARS, PROPS & GOLD (Spans full width, plenty of space for everything) -->
+                <div id="moba-hud-top-tier" class="w-full flex items-center justify-between gap-1 sm:gap-2 shrink-0">
+                  <!-- Hero Portrait & HP/MP Bars -->
+                  <div id="moba-hero-info" class="flex items-center space-x-1.5 sm:space-x-2 shrink-0 p-0 m-0">
+                    <!-- Portrait -->
+                    <div class="relative w-6 h-6 sm:w-8 sm:h-8 md:w-9 md:h-9 bg-black/40 border border-white/20 rounded overflow-hidden flex items-center justify-center shrink-0">
+                      <img id="moba-portrait-img" src="assets/textures/moba/hero-image/arissa.png" class="w-full h-full object-cover" onerror="this.style.display='none'; document.getElementById('moba-portrait-placeholder').style.display='block';" />
+                      <span id="moba-portrait-placeholder" class="text-xs sm:text-base hidden">👤</span>
+                      <div id="moba-team-tag" class="absolute bottom-0 left-0 right-0 text-center text-[5.5px] sm:text-[7px] font-black text-white uppercase py-0 bg-red-600 leading-none">RED</div>
+                    </div>
+
+                    <!-- HP & MANA BARS -->
+                    <div class="w-24 sm:w-36 md:w-44 space-y-0.5 shrink-0 p-0 m-0">
+                      <div class="text-[8px] sm:text-[10px] font-black text-slate-100 flex justify-between items-center leading-none">
+                        <span id="moba-hero-name" class="truncate max-w-[55px] sm:max-w-none">Arissa</span>
+                        <span class="text-[7px] sm:text-[8px] text-amber-400 font-mono">LVL 1</span>
+                      </div>
+                      <!-- HP -->
+                      <div id="moba-hero-hp-container" class="w-full bg-black/70 h-[4px] sm:h-[6px] rounded-full overflow-hidden border border-emerald-500/30 relative">
+                        <div id="moba-hero-hp-bar" class="bg-gradient-to-r from-emerald-500 via-emerald-400 to-green-300 h-full transition-all duration-100" style="width: 100%; box-shadow: 0 0 6px rgba(16, 185, 129, 0.85);"></div>
+                        <span id="moba-hero-hp-text" class="hidden">550/550</span>
+                      </div>
+                      <!-- MANA -->
+                      <div id="moba-hero-mp-container" class="w-full bg-black/70 h-[3px] sm:h-[4.5px] rounded-full overflow-hidden border border-blue-500/30 relative">
+                        <div id="moba-hero-mp-bar" class="bg-gradient-to-r from-blue-600 to-sky-400 h-full transition-all duration-100" style="width: 100%; box-shadow: 0 0 6px rgba(59, 130, 246, 0.85);"></div>
+                        <span id="moba-hero-mp-text" class="hidden">240/240</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- HERO PROPS / REAL-TIME ATTRIBUTES -->
+                  <div id="moba-hero-attributes" class="flex items-center space-x-1.5 sm:space-x-2 shrink-0 select-none m-0 px-1 sm:px-2 border-l border-r border-white/10">
+                    <span class="text-amber-400 font-extrabold uppercase tracking-wider text-[6.5px] sm:text-[8px] hidden md:inline">Stats:</span>
+                    <div class="flex items-center space-x-1.5 sm:space-x-2.5 text-[7px] sm:text-[8.5px] md:text-[9.5px] font-mono text-slate-300 font-extrabold leading-none">
+                      <div class="flex items-center space-x-0.5" title="Attack Power (⚔️ ATK)">
+                        <span>⚔️</span>
+                        <span id="moba-stat-atk" class="text-rose-400 font-black">55</span>
+                      </div>
+                      <div class="flex items-center space-x-0.5" title="Movement Speed (👟 MS)">
+                        <span>👟</span>
+                        <span id="moba-stat-speed" class="text-sky-400 font-black">4.5</span>
+                      </div>
+                      <div class="flex items-center space-x-0.5" title="Defense / Armor (🛡️ DEF)">
+                        <span>🛡️</span>
+                        <span id="moba-stat-def" class="text-emerald-400 font-black">12</span>
+                      </div>
+                      <div class="flex items-center space-x-0.5" title="Intelligence / Spellpower (🔮 INT)">
+                        <span>🔮</span>
+                        <span id="moba-stat-int" class="text-purple-400 font-black">24</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Gold & Merge Action -->
+                  <div id="moba-gold-container" class="flex items-center space-x-1.5 sm:space-x-2 shrink-0 ml-auto p-0 m-0">
+                    <div class="flex items-center space-x-0.5 shrink-0 p-0 m-0 bg-black/40 px-1.5 py-0.5 rounded border border-amber-500/20">
+                      <span class="text-amber-400 text-[10px] sm:text-xs md:text-sm font-black font-mono" id="moba-gold">200</span>
+                      <span class="text-amber-400 text-[9px] sm:text-xs">🪙</span>
+                    </div>
+                    <!-- Shiny 3-Item Merge Button (Pulses when 3 mergeable items exist) -->
+                    <button id="moba-btn-merge" class="hidden items-center space-x-0.5 bg-gradient-to-r from-amber-600 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 border border-yellow-300 text-slate-950 font-black px-1.5 py-0.5 rounded text-[7.5px] sm:text-[9px] cursor-pointer animate-pulse shadow-[0_0_8px_rgba(251,191,36,0.8)] active:scale-95 transition-all" onclick="app.tryMergeInventoryItems()" title="Merge 3 identical items into Legendary Artifact!">
+                      <span>✨ MERGE</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- BOTTOM TIER: COMBAT SPELLS (LEFT) & INVENTORY ITEMS (RIGHT) -->
+                <div id="moba-hud-bottom-tier" class="w-full flex items-center justify-between gap-1 sm:gap-3 shrink-0">
+                  <!-- SPELLS GRID (4x1) -->
+                  <div id="moba-spells-container" class="flex items-center space-x-1 sm:space-x-2 shrink-0 p-0 m-0">
+                    <!-- Spell Q -->
+                    <div class="moba-spell-slot relative w-11 h-11 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-black/40 border border-white/20 rounded-md overflow-hidden cursor-pointer hover:border-amber-400 active:scale-95 transition-all flex flex-col justify-between p-0.5 group m-0" id="moba-spell-q"
+                         onmouseenter="app.showMobaHudTooltip('[Q / 1]: Starfall - Calls down radiant tumbling ball particles from the sky, dealing 145 area damage & slow (Cost: 40 Mana)')" onmouseleave="app.hideMobaHudTooltip()" ontouchstart="app.showMobaHudTooltip('[Q / 1]: Starfall - Calls down radiant tumbling ball particles from the sky, dealing 145 area damage & slow (Cost: 40 Mana)')" ontouchend="app.hideMobaHudTooltip()">
+                      <div id="moba-spell-q-img" class="absolute inset-0 bg-cover bg-center opacity-85 group-hover:scale-105 transition-transform" style="background-image: url('assets/textures/moba/magics/arissa-1.png');"></div>
+                      <div class="relative flex justify-between items-center w-full leading-none">
+                        <span class="bg-black/70 px-0.5 rounded text-[8px] sm:text-[10px] md:text-xs font-black text-slate-200 font-mono" title="Keyboard shortcut: 1 or Q">Q/1</span>
+                        <span class="text-[7.5px] sm:text-[9.5px] md:text-[11px] font-bold text-sky-300 font-mono bg-black/70 px-0.5 rounded" id="moba-spell-q-cost">40</span>
+                      </div>
+                      <div class="relative text-[7.5px] sm:text-[9.5px] md:text-[11px] font-bold text-white truncate bg-black/70 px-0.5 rounded text-center w-full leading-tight" id="moba-spell-q-name">Starfall</div>
+                      <div id="moba-spell-q-cooldown" class="absolute inset-0 bg-black/80 flex items-center justify-center text-[12px] sm:text-[14px] md:text-base font-mono font-bold text-amber-400" style="display: none;">3s</div>
+                    </div>
+
+                    <!-- Spell W -->
+                    <div class="moba-spell-slot relative w-11 h-11 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-black/40 border border-white/20 rounded-md overflow-hidden cursor-pointer hover:border-amber-400 active:scale-95 transition-all flex flex-col justify-between p-0.5 group m-0" id="moba-spell-w"
+                         onmouseenter="app.showMobaHudTooltip('[W / 2]: Blink Dash - Instantly teleports the hero toward the cursor target location (Cost: 50 Mana)')" onmouseleave="app.hideMobaHudTooltip()" ontouchstart="app.showMobaHudTooltip('[W / 2]: Blink Dash - Instantly teleports the hero toward the cursor target location (Cost: 50 Mana)')" ontouchend="app.hideMobaHudTooltip()">
+                      <div id="moba-spell-w-img" class="absolute inset-0 bg-cover bg-center opacity-85 group-hover:scale-105 transition-transform" style="background-image: url('assets/textures/moba/magics/arissa-2.png');"></div>
+                      <div class="relative flex justify-between items-center w-full leading-none">
+                        <span class="bg-black/70 px-0.5 rounded text-[8px] sm:text-[10px] md:text-xs font-black text-slate-200 font-mono" title="Keyboard shortcut: 2 or W">W/2</span>
+                        <span class="text-[7.5px] sm:text-[9.5px] md:text-[11px] font-bold text-sky-300 font-mono bg-black/70 px-0.5 rounded" id="moba-spell-w-cost">50</span>
+                      </div>
+                      <div class="relative text-[7.5px] sm:text-[9.5px] md:text-[11px] font-bold text-white truncate bg-black/70 px-0.5 rounded text-center w-full leading-tight" id="moba-spell-w-name">Blink</div>
+                      <div id="moba-spell-w-cooldown" class="absolute inset-0 bg-black/80 flex items-center justify-center text-[12px] sm:text-[14px] md:text-base font-mono font-bold text-amber-400" style="display: none;">6s</div>
+                    </div>
+
+                    <!-- Spell E -->
+                    <div class="moba-spell-slot relative w-11 h-11 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-black/40 border border-white/20 rounded-md overflow-hidden cursor-pointer hover:border-amber-400 active:scale-95 transition-all flex flex-col justify-between p-0.5 group m-0" id="moba-spell-e"
+                         onmouseenter="app.showMobaHudTooltip('[E / 3]: Barrier Field - Creates a temporary shield that absorbs incoming damage (Cost: 60 Mana)')" onmouseleave="app.hideMobaHudTooltip()" ontouchstart="app.showMobaHudTooltip('[E / 3]: Barrier Field - Creates a temporary shield that absorbs incoming damage (Cost: 60 Mana)')" ontouchend="app.hideMobaHudTooltip()">
+                      <div id="moba-spell-e-img" class="absolute inset-0 bg-cover bg-center opacity-85 group-hover:scale-105 transition-transform" style="background-image: url('assets/textures/moba/magics/arissa-3.png');"></div>
+                      <div class="relative flex justify-between items-center w-full leading-none">
+                        <span class="bg-black/70 px-0.5 rounded text-[8px] sm:text-[10px] md:text-xs font-black text-slate-200 font-mono" title="Keyboard shortcut: 3 or E">E/3</span>
+                        <span class="text-[7.5px] sm:text-[9.5px] md:text-[11px] font-bold text-sky-300 font-mono bg-black/70 px-0.5 rounded" id="moba-spell-e-cost">60</span>
+                      </div>
+                      <div class="relative text-[7.5px] sm:text-[9.5px] md:text-[11px] font-bold text-white truncate bg-black/70 px-0.5 rounded text-center w-full leading-tight" id="moba-spell-e-name">Barrier</div>
+                      <div id="moba-spell-e-cooldown" class="absolute inset-0 bg-black/80 flex items-center justify-center text-[12px] sm:text-[14px] md:text-base font-mono font-bold text-amber-400" style="display: none;">8s</div>
+                    </div>
+
+                    <!-- Spell R (Ultimate) -->
+                    <div class="moba-spell-slot relative w-11 h-11 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-black/40 border-2 border-red-500/60 rounded-md overflow-hidden cursor-pointer hover:border-red-400 active:scale-95 transition-all flex flex-col justify-between p-0.5 group m-0" id="moba-spell-r"
+                         onmouseenter="app.showMobaHudTooltip('[R / 4]: Hollow Eclipse Ultimate - Massive devastating ultimate slow and extreme area damage (Cost: 110 Mana)')" onmouseleave="app.hideMobaHudTooltip()" ontouchstart="app.showMobaHudTooltip('[R / 4]: Hollow Eclipse Ultimate - Massive devastating ultimate slow and extreme area damage (Cost: 110 Mana)')" ontouchend="app.hideMobaHudTooltip()">
+                      <div id="moba-spell-r-img" class="absolute inset-0 bg-cover bg-center opacity-85 group-hover:scale-105 transition-transform" style="background-image: url('assets/textures/moba/magics/arissa-4.png');"></div>
+                      <div class="relative flex justify-between items-center w-full leading-none">
+                        <span class="bg-red-900/90 px-0.5 rounded text-[8px] sm:text-[10px] md:text-xs font-black text-red-200 font-mono" title="Keyboard shortcut: 4 or R">R/4</span>
+                        <span class="text-[7.5px] sm:text-[9.5px] md:text-[11px] font-bold text-sky-300 font-mono bg-black/70 px-0.5 rounded" id="moba-spell-r-cost">110</span>
+                      </div>
+                      <div class="relative text-[7.5px] sm:text-[9.5px] md:text-[11px] font-bold text-red-400 truncate bg-black/70 px-0.5 rounded text-center w-full font-black animate-pulse leading-tight" id="moba-spell-r-name">ECLIPSE</div>
+                      <div id="moba-spell-r-cooldown" class="absolute inset-0 bg-black/80 flex items-center justify-center text-[12px] sm:text-[14px] md:text-base font-mono font-bold text-amber-400" style="display: none;">20s</div>
+                    </div>
+                  </div>
+
+                  <!-- INVENTORY GRID (3x2, 6 Slots) -->
+                  <div id="moba-inventory-container" class="flex items-center shrink-0 ml-auto p-0 m-0">
+                    <div id="moba-inventory-grid" class="grid grid-cols-3 grid-rows-2 gap-[2px] bg-black/40 border border-white/10 p-[1.5px] rounded shrink-0 m-0">
+                      <div class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-black/50 border border-white/10 rounded flex items-center justify-center text-[8px] sm:text-xs text-slate-500 cursor-pointer">1</div>
+                      <div class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-black/50 border border-white/10 rounded flex items-center justify-center text-[8px] sm:text-xs text-slate-500 cursor-pointer">2</div>
+                      <div class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-black/50 border border-white/10 rounded flex items-center justify-center text-[8px] sm:text-xs text-slate-500 cursor-pointer">3</div>
+                      <div class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-black/50 border border-white/10 rounded flex items-center justify-center text-[8px] sm:text-xs text-slate-500 cursor-pointer">4</div>
+                      <div class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-black/50 border border-white/10 rounded flex items-center justify-center text-[8px] sm:text-xs text-slate-500 cursor-pointer">5</div>
+                      <div class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 bg-black/50 border border-white/10 rounded flex items-center justify-center text-[8px] sm:text-xs text-slate-500 cursor-pointer">6</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Hidden mobile description fallback -->
+                <div id="moba-footer-description" class="hidden" style="display: none !important;">
+                  <div id="moba-footer-description-content">Hover over an ability or item to view details.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- ⚔️ MOBA Champion Draft & Matchmaking Lobby -->
+            <!-- ========================================== -->
+            <div id="moba-startup-menu" style="display: none;" class="absolute inset-0 z-50 flex items-center justify-center p-1 sm:p-3 bg-transparent overflow-hidden select-none pointer-events-none font-sans">
+              <!-- Floating Matchmaking Error Toast -->
+              <div id="moba-error-toast" style="display: none;" class="absolute top-2 sm:top-4 left-1/2 -translate-x-1/2 z-[100] bg-red-950/90 border border-red-500/40 text-red-200 px-3 py-1.5 rounded-xl text-xs font-bold tracking-wide shadow-2xl font-sans text-center max-w-md pointer-events-auto">
+                ⚠️ Notification message
+              </div>
+
+              <!-- ALWAYS-VISIBLE FLOATING HERO LOOP BUTTONS (Pinned to screen sides, never hidden) -->
+              <div class="absolute inset-y-0 left-0 flex items-center pl-1 sm:pl-3 pointer-events-none z-50">
+                <button id="moba-btn-prev-hero" class="pointer-events-auto w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/85 hover:bg-black/95 active:scale-90 border-2 border-cyan-400 text-cyan-300 font-black text-sm sm:text-lg shadow-[0_0_16px_rgba(6,182,212,0.5)] flex items-center justify-center cursor-pointer transition-all" title="Previous Champion (Loop)">
+                  ◀
+                </button>
+              </div>
+              <div class="absolute inset-y-0 right-0 flex items-center pr-1 sm:pr-3 pointer-events-none z-50">
+                <button id="moba-btn-next-hero" class="pointer-events-auto w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/85 hover:bg-black/95 active:scale-90 border-2 border-cyan-400 text-cyan-300 font-black text-sm sm:text-lg shadow-[0_0_16px_rgba(6,182,212,0.5)] flex items-center justify-center cursor-pointer transition-all" title="Next Champion (Loop)">
+                  ▶
+                </button>
+              </div>
+
+              <div class="relative w-full max-w-6xl lg:max-w-none h-full flex flex-col pointer-events-none justify-between lg:px-4">
+                <!-- Header: Ultra-compact, fits on single line on mobile -->
+                <div class="flex flex-row justify-between items-center bg-black/40 border border-white/10 px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl shadow-xl pointer-events-auto gap-1 sm:gap-2">
+                  <div class="flex items-center space-x-1.5 shrink-0">
+                    <button id="moba-btn-about-tag" class="bg-red-600 hover:bg-red-500 text-white text-[8px] sm:text-[9px] font-black tracking-widest px-1.5 py-0.5 rounded uppercase cursor-pointer flex items-center space-x-1 pointer-events-auto" title="Click for Game Guide & Information">
+                      <span>INFO ℹ️</span>
+                    </button>
+                    <h1 class="text-xs sm:text-sm font-black text-white tracking-tight hidden sm:flex items-center space-x-1">
+                      <span>FOREST OF HOLLOW BLOOD</span>
+                    </h1>
+                  </div>
+
+                  <!-- Mobile Navigation Tabs (< sm screens) -->
+                  <div class="flex sm:hidden items-center space-x-0.5 bg-black/60 p-0.5 rounded-lg border border-white/10 text-[10px]">
+                    <button id="moba-tab-rooms" class="px-2 py-0.5 rounded font-bold transition-all bg-red-600 text-white cursor-pointer" onclick="app.setMobaMobileView('rooms')">⚔️ Arenas (<span id="moba-tab-rooms-count">0/2</span>)</button>
+                    <button id="moba-tab-draft" class="px-2 py-0.5 rounded font-bold transition-all text-slate-300 hover:text-white cursor-pointer" onclick="app.setMobaMobileView('draft')">🎮 Heroes</button>
+                    <button id="moba-tab-roster" class="px-2 py-0.5 rounded font-bold transition-all text-slate-300 hover:text-white cursor-pointer" onclick="app.setMobaMobileView('roster')">👥 Roster</button>
+                  </div>
+
+                  <div class="flex items-center space-x-1 sm:space-x-2 shrink-0">
+                    <!-- Music Toggle Button -->
+                    <button id="moba-btn-toggle-music" class="bg-amber-600/80 hover:bg-amber-500 border border-amber-400/40 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-bold text-white transition-all cursor-pointer flex items-center space-x-1">
+                      <span>🎵 Music:</span> <span id="moba-music-status-txt">ON</span>
+                    </button>
+                    <!-- SFX Toggle Button -->
+                    <button id="moba-btn-toggle-effects" class="bg-amber-600/80 hover:bg-amber-500 border border-amber-400/40 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-bold text-white transition-all cursor-pointer flex items-center space-x-1">
+                      <span>🔊 SFX:</span> <span id="moba-effects-status-txt">ON</span>
+                    </button>
+                    <!-- About Button -->
+                    <button id="moba-btn-about" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-bold text-slate-200 transition-all cursor-pointer flex items-center space-x-1">
+                      <span>📜 Info</span>
+                    </button>
+                    <input type="text" id="moba-player-name-input" class="bg-black/50 border border-white/15 focus:border-amber-500/50 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg text-[10px] sm:text-xs font-bold text-slate-200 outline-none w-16 sm:w-28" placeholder="Your Name" value="MobaPlayer">
+                    <button id="moba-btn-leave-party" class="bg-black/50 hover:bg-black/70 border border-white/10 px-2 py-0.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-bold text-slate-300 transition-all cursor-pointer">Exit</button>
+                  </div>
+                </div>
+
+                <!-- ALWAYS-VISIBLE HERO LOOP SELECTOR BAR -->
+                <div id="moba-hero-loop-bar" class="pointer-events-auto flex items-center justify-between bg-black/85 border border-cyan-400/50 px-2.5 sm:px-3 py-1 rounded-xl shadow-2xl self-center max-w-sm w-full gap-2 z-40 my-1">
+                  <button id="moba-btn-prev-hero-loop" class="px-2 sm:px-2.5 py-0.5 sm:py-1 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-400/60 text-cyan-300 font-bold text-[10px] sm:text-xs rounded-lg active:scale-95 cursor-pointer flex items-center gap-1 transition-all">
+                    <span>◀</span> <span>PREV</span>
+                  </button>
+                  <div class="flex flex-col items-center leading-tight">
+                    <div class="flex items-center space-x-1.5">
+                      <span class="text-xs sm:text-sm font-black text-white" id="moba-loop-hero-name">Arissa</span>
+                      <span class="text-[9px] sm:text-[10px] text-amber-400 font-bold uppercase" id="moba-loop-hero-role">Ranger</span>
+                    </div>
+                    <span class="text-[8px] text-cyan-300 font-mono" id="moba-loop-hero-index">Hero 1 of 6 (Loop)</span>
+                  </div>
+                  <button id="moba-btn-next-hero-loop" class="px-2 sm:px-2.5 py-0.5 sm:py-1 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-400/60 text-cyan-300 font-bold text-[10px] sm:text-xs rounded-lg active:scale-95 cursor-pointer flex items-center gap-1 transition-all">
+                    <span>NEXT</span> <span>▶</span>
+                  </button>
+                </div>
+
+                <!-- Main Content Area: Responsive Layout (Sidebars desktop, Tabs mobile) -->
+                <div class="flex-1 flex min-h-0 pointer-events-none relative my-0.5 sm:my-1.5 gap-1.5 sm:gap-3">
+                  <!-- LEFT PANEL: Battle Rooms Widget (Visible initially on Mobile) -->
+                  <div id="moba-col-rooms" class="flex sm:flex w-full sm:w-64 flex-col bg-black/40 border border-white/10 rounded-xl p-2 sm:p-2.5 min-h-0 pointer-events-auto shadow-xl max-h-full overflow-hidden">
+                    <div class="flex justify-between items-center mb-1">
+                      <span class="text-xs font-black tracking-wider text-slate-200 uppercase">BATTLE ARENAS</span>
+                      <span id="moba-parties-count" class="text-xs font-bold text-amber-400 bg-amber-950/50 px-2 py-0.5 rounded border border-amber-500/20">0/2</span>
+                    </div>
+
+                    <!-- Create Room -->
+                    <button id="moba-btn-create-party" class="w-full bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 border border-red-500/30 text-white py-1 sm:py-1.5 rounded-lg text-xs font-bold transition-all shadow cursor-pointer mb-1 active:scale-95">
+                      ⚡ CREATE BATTLE ROOM
+                    </button>
+
+                    <!-- Room List -->
+                    <div id="moba-party-list" class="flex-1 overflow-y-auto space-y-1 pr-0.5 text-xs max-h-48 sm:max-h-none">
+                      <div class="text-center text-slate-400 py-3 italic font-normal text-xs">No active rooms. Create a room or test champion directly!</div>
+                    </div>
+                  </div>
+
+                  <!-- CENTER: Champion Carousel Draft -->
+                  <div id="moba-col-draft" class="hidden sm:flex flex-1 flex-col justify-between pointer-events-none min-h-0 relative">
+                    <!-- Top Minimized Lobby bar (When a room is created/active) -->
+                    <div id="moba-lobby-minibar" class="pointer-events-auto flex items-center justify-between bg-black/85 border border-amber-500/40 px-2.5 py-1 rounded-xl shadow-lg self-center max-w-sm w-full gap-2 hidden mb-1">
+                      <div class="flex items-center space-x-1.5 text-xs text-white">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="font-bold text-amber-300" id="moba-minibar-room">Room #...</span>
+                        <span class="text-slate-300 font-semibold" id="moba-minibar-count">(1/6)</span>
+                      </div>
+                      <div class="flex items-center space-x-1">
+                        <button id="moba-btn-toggle-lobby" class="bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs px-2.5 py-1 rounded-lg transition-all cursor-pointer active:scale-95">📋 Roster</button>
+                        <button id="moba-btn-minibar-start" class="bg-red-600 hover:bg-red-500 text-white font-black text-xs px-2.5 py-1 rounded-lg transition-all cursor-pointer active:scale-95">⚔️ Start</button>
+                      </div>
+                    </div>
+
+                    <!-- Top draft showroom indicator -->
+                    <div class="text-center bg-black/40 border border-white/10 px-2.5 py-0.5 rounded-xl pointer-events-auto self-center max-w-sm mb-1">
+                      <div class="text-[10px] sm:text-xs text-amber-400 tracking-wider font-black uppercase">CHAMPION SHOWROOM</div>
+                      <div class="text-[9px] sm:text-xs text-slate-300" id="moba-hero-select-help">Inspect 3D hero models in center stage</div>
+                    </div>
+
+                    <!-- Spacer for 3D stage view -->
+                    <div class="flex-1"></div>
+
+                    <!-- Hero Stats Glass Card (Clean typography, compact padding) -->
+                    <div id="moba-selected-details" class="bg-black/85 border border-white/15 p-2 sm:p-2.5 rounded-xl flex flex-col sm:flex-row sm:space-x-3 text-slate-200 shadow-xl pointer-events-auto gap-1 self-center w-full max-w-lg">
+                      <div class="sm:w-2/5 sm:border-r sm:border-white/10 sm:pr-2">
+                        <div class="flex items-center justify-between">
+                          <div class="flex items-baseline space-x-1.5">
+                            <span class="text-xs sm:text-base font-black text-white" id="moba-detail-name">Arissa</span>
+                            <span class="text-[10px] sm:text-xs text-amber-400 font-bold uppercase tracking-wider" id="moba-detail-role">Assassin</span>
+                          </div>
+                          <!-- Mobile inline next/prev helper buttons -->
+                          <div class="flex sm:hidden items-center gap-1">
+                            <button id="moba-btn-prev-hero-inline" class="px-2 py-0.5 bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 rounded text-[10px] font-bold active:scale-95 cursor-pointer">◀</button>
+                            <button id="moba-btn-next-hero-inline" class="px-2 py-0.5 bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 rounded text-[10px] font-bold active:scale-95 cursor-pointer">▶</button>
+                          </div>
+                        </div>
+                        <p class="text-[10px] sm:text-xs text-slate-300 leading-snug truncate mt-0.5" id="moba-detail-desc">Devastates targets from range with deadly arrow streams.</p>
+                      </div>
+                      <div class="flex-1 grid grid-cols-3 gap-x-2 gap-y-0.5 sm:gap-y-1 text-[10px] sm:text-xs">
+                        <div><span class="text-slate-400">SPD:</span> <span class="font-bold text-emerald-400" id="moba-detail-speed">6.5</span></div>
+                        <div><span class="text-slate-400">DMG:</span> <span class="font-bold text-red-400" id="moba-detail-streng">45</span></div>
+                        <div><span class="text-slate-400">HP:</span> <span class="font-bold text-emerald-400" id="moba-detail-hp">550</span></div>
+                        <div><span class="text-slate-400">RNG:</span> <span class="font-bold text-orange-400" id="moba-detail-agil">5.0</span></div>
+                        <div><span class="text-slate-400">MP:</span> <span class="font-bold text-sky-400" id="moba-detail-mp">240</span></div>
+                        <div><span class="text-slate-400">TYPE:</span> <span class="font-bold text-amber-300">GLB 3D</span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- RIGHT PANEL: Lobby Players & Bots Controls -->
+                  <div id="moba-col-roster" class="hidden sm:flex w-full sm:w-64 flex-col bg-black/40 border border-white/10 rounded-xl p-2 sm:p-2.5 min-h-0 text-slate-200 pointer-events-auto shadow-xl justify-between max-h-[calc(100vh-140px)] sm:max-h-none overflow-y-auto">
+                    <div>
+                      <div class="flex justify-between items-center mb-1">
+                        <div class="flex items-center space-x-1.5">
+                          <span class="text-xs font-black tracking-wider text-slate-200 uppercase">ROSTER &amp; BOTS</span>
+                          <button id="moba-btn-minimize-lobby" class="sm:hidden bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] px-2 py-0.5 rounded cursor-pointer">🔽 Minimize</button>
+                        </div>
+                        <span id="moba-lobby-count" class="text-xs font-bold text-amber-400 bg-amber-950/50 px-1.5 py-0.5 rounded border border-amber-500/20">1/6</span>
+                      </div>
+
+                      <!-- Bot play flag toggle -->
+                      <div class="flex items-center justify-between bg-black/35 border border-white/10 px-2 py-1 rounded-lg mb-1">
+                        <span class="text-[11px] sm:text-xs text-slate-200 font-bold">🤖 Bot Simulation</span>
+                        <button id="moba-toggle-bot-play" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] px-2 py-0.5 rounded cursor-pointer transition-all active:scale-95">ENABLED</button>
+                      </div>
+
+                      <!-- Player list container -->
+                      <div class="space-y-1 text-xs overflow-y-auto max-h-32 sm:max-h-36">
+                        <div>
+                          <div class="text-[11px] text-red-400 font-black tracking-wider border-b border-red-500/20 pb-0.5">RED SQUAD</div>
+                          <div id="moba-lobby-red" class="space-y-0.5 mt-0.5"></div>
+                        </div>
+                        <div>
+                          <div class="text-[11px] text-sky-400 font-black tracking-wider border-b border-sky-500/20 pb-0.5">BLACK SQUAD</div>
+                          <div id="moba-lobby-black" class="space-y-0.5 mt-0.5"></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Action Controls (Compact layout for mobile) -->
+                    <div class="space-y-1 border-t border-white/10 pt-1 mt-1">
+                      <div class="flex gap-1">
+                        <button id="moba-btn-add-bot" class="flex-1 bg-black/40 hover:bg-black/60 border border-white/15 py-1 rounded-lg text-[10px] sm:text-xs font-bold text-slate-200 cursor-pointer active:scale-95 transition-all">🤖 Add Bot</button>
+                        <button id="moba-btn-clear-bots" class="flex-1 bg-black/40 hover:bg-black/60 border border-white/15 py-1 rounded-lg text-[10px] sm:text-xs font-bold text-slate-400 cursor-pointer active:scale-95 transition-all">Clear</button>
+                      </div>
+                      <!-- 2 Players Agree to Start Shortcut -->
+                      <button id="moba-btn-agree-start" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border border-emerald-400/30 text-white py-1 rounded-lg text-[10px] sm:text-xs font-black transition-all shadow cursor-pointer active:scale-95 flex items-center justify-center space-x-1">
+                        <span>⚡ 2 PLAYERS AGREE -&gt; START DUEL</span>
+                      </button>
+                      <!-- Standard Start Game / Lock -->
+                      <div class="flex gap-1">
+                        <button id="moba-btn-lock" class="flex-1 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 border border-amber-400/30 text-white py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-black transition-all shadow cursor-pointer active:scale-95">
+                          🔒 LOCK IN
+                        </button>
+                        <button id="moba-btn-start-game" class="flex-1 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 border border-red-400/30 text-white py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-black transition-all shadow cursor-pointer animate-pulse active:scale-95">
+                          ⚔️ BATTLE
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 🛒 MOBA Base Shop Modal Overlay -->
+            <!-- ========================================== -->
+            <div id="moba-shop-modal" style="display: none;" class="absolute inset-0 z-50 flex items-center justify-center p-6 bg-black/85 select-none pointer-events-auto font-sans">
+              <div class="w-full max-w-2xl bg-slate-900/30 border border-amber-500/20 rounded-2xl shadow-2xl p-6 flex flex-col max-h-[500px]">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
+                  <div>
+                    <h2 class="text-md font-black text-amber-400 tracking-wide uppercase">🛒 MOBA ANCIENT SHOP (BASE ONLY)</h2>
+                    <p class="text-[10px] text-slate-400 italic">Purchase rare artifacts with gold to boost your hero properties!</p>
+                  </div>
+                  <button id="moba-btn-close-shop" class="bg-slate-950 hover:bg-slate-900 text-slate-400 px-3 py-1 rounded text-xs border border-slate-800 cursor-pointer">Close Shop</button>
+                </div>
+
+                <!-- Products Grid -->
+                <div class="flex-1 overflow-y-auto grid grid-cols-2 gap-3 pr-1" id="moba-shop-items-grid">
+                  <!-- Filled via JS -->
+                </div>
+
+                <!-- Footer details -->
+                <div class="border-t border-slate-800 pt-3 mt-4 flex justify-between items-center text-xs text-slate-300">
+                  <div class="flex items-center space-x-1.5">
+                    <span class="text-slate-400">Current Gold:</span>
+                    <span class="text-amber-400 font-bold font-mono" id="moba-shop-gold-display">200</span>
+                    <span class="text-amber-500">🪙</span>
+                  </div>
+                  <span class="text-[10px] text-slate-500 italic">Double-click or click Buy to acquire an artifact. Max 6 items!</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 📜 MOBA Rules, Licenses & About Modal -->
+            <!-- ========================================== -->
+            <div id="moba-about-modal" style="display: none;" class="absolute inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 select-none pointer-events-auto font-sans">
+              <div class="w-full max-w-2xl bg-slate-900 border-2 border-amber-500/40 rounded-3xl shadow-[0_0_50px_rgba(245,158,11,0.15)] p-5 sm:p-7 flex flex-col max-h-[90vh] overflow-hidden">
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between border-b border-amber-500/20 pb-3 sm:pb-4">
+                  <div class="flex items-center space-x-2.5">
+                    <span class="text-3xl">⚔️</span>
+                    <div>
+                      <h2 class="text-lg sm:text-xl font-black text-amber-400 tracking-tight uppercase">Forest of Hollow Blood</h2>
+                      <p class="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase tracking-widest">Arena Rules, Attributions & Open Source Licenses</p>
+                    </div>
+                  </div>
+                  <button id="moba-btn-close-about" class="text-slate-400 hover:text-white transition-colors cursor-pointer text-xl p-1">✕</button>
+                </div>
+
+                <!-- Modal Body (Scrollable) -->
+                <div class="flex-1 overflow-y-auto py-4 pr-1 text-slate-300 text-[11px] sm:text-xs space-y-4 font-normal leading-relaxed custom-scrollbar">
+                  <!-- Section: Game Rules -->
+                  <div class="bg-black/40 border border-amber-500/20 p-3.5 rounded-xl space-y-2">
+                    <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center space-x-1.5">
+                      <span>🛡️</span> <span>Hollow Blood Arena Rules</span>
+                    </h3>
+                    <ul class="list-disc list-inside space-y-1.5 text-slate-300">
+                      <li><strong class="text-white">Objective:</strong> Push lane minion creeps, dismantle enemy <strong class="text-amber-400">Defensive Towers</strong>, and annihilate the opposing <strong class="text-red-500">Tron Base Core</strong>.</li>
+                      <li><strong class="text-white">Gold & Item Shop:</strong> Amass gold passively and via last-hit creep bounties. Spend gold at the <strong class="text-amber-400">MOBA Shop</strong> to purchase lethal weapons, shields, speed boots, and tactical potions.</li>
+                      <li><strong class="text-white">Autoplay & Tab Inactivity:</strong> In multiplayer, minimizing or leaving the tab marks you as <strong class="text-amber-500">Inactive</strong>. Inactive players gain <strong class="text-teal-400">50% reduced incoming damage</strong> to prevent unfair ganking.</li>
+                      <li><strong class="text-white">Abilities:</strong> Every champion has 4 specialized abilities with custom cooldowns, damage multipliers, heals, or crowd-control roots.</li>
+                    </ul>
+                  </div>
+
+                  <!-- Section: Engine License -->
+                  <div class="bg-black/40 border border-slate-800/80 p-3.5 rounded-xl space-y-2">
+                    <div class="flex items-center justify-between">
+                      <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center space-x-1.5">
+                        <span>📄</span> <span>Engine License</span>
+                      </h3>
+                      <span class="bg-emerald-950/80 text-emerald-400 text-[9px] font-mono font-bold px-2 py-0.5 rounded border border-emerald-500/30">MIT LICENSE</span>
+                    </div>
+                    <p class="text-slate-300">
+                      The core engine (<strong class="text-white">Killer Engine</strong>) is open-source software released under the <strong class="text-emerald-400">MIT License</strong>.
+                    </p>
+                    <div class="text-[10px] text-slate-400 font-mono bg-black/60 p-2 rounded border border-slate-800">
+                      Repository: <a href="https://github.com/zlatnaspirala/killer" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">https://github.com/zlatnaspirala/killer</a><br>
+                      Live Workbench: <a href="https://killer-engine.ai.studio/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">https://killer-engine.ai.studio/</a>
+                    </div>
+                  </div>
+
+                  <!-- Section: Core Libraries & Framework Licenses -->
+                  <div class="bg-black/40 border border-slate-800/80 p-3.5 rounded-xl space-y-2.5">
+                    <h3 class="text-xs font-bold text-sky-400 uppercase tracking-wider flex items-center space-x-1.5">
+                      <span>⚙️</span> <span>Graphics &amp; Engine Credits</span>
+                    </h3>
+                    <div class="grid grid-cols-1 gap-2.5">
+                      <div class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+                        <div class="flex items-center justify-between mb-1">
+                          <strong class="text-white text-[11px]">Filament PBR Lighting Reference</strong>
+                          <span class="text-[9px] font-mono text-sky-400 bg-sky-950/80 px-1.5 py-0.5 rounded border border-sky-600/30">Apache 2.0</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 leading-normal">
+                          Physically based rendering (PBR) mathematical models inspired by Google Filament: Cook-Torrance microfacet BRDF, GGX / Trowbridge-Reitz NDF, Schlick Fresnel, and metallic-roughness shading in pure WebGL2 GLSL.
+                        </p>
+                        <a href="https://github.com/google/filament" target="_blank" rel="noopener noreferrer" class="text-[9px] text-amber-400 hover:underline mt-1 inline-block">Google Filament on GitHub ↗</a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Section: 🎬 ASSETS CREDITS & ATTRIBUTIONS -->
+                  <div class="bg-black/40 border border-slate-800/80 p-3.5 rounded-xl space-y-2.5">
+                    <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center space-x-1.5">
+                      <span>🎬</span> <span>Assets Credits & Attributions</span>
+                    </h3>
+                    <div class="text-[10px] sm:text-[11px] text-slate-300 space-y-3 font-normal leading-normal">
+                      
+                      <!-- New ASSETS CREDITS Card -->
+                      <div class="bg-gradient-to-r from-slate-900 to-slate-950 p-4 rounded-xl border border-amber-500/30 shadow-[0_4px_20px_rgba(245,158,11,0.05)] space-y-2.5 mb-4">
+                        <div class="flex items-center space-x-2 pb-1 border-b border-slate-800">
+                          <span class="text-lg">📜</span>
+                          <strong class="text-amber-400 text-xs sm:text-sm font-black uppercase tracking-wider">ASSETS CREDITS</strong>
+                        </div>
+                        <div class="text-[10px] sm:text-[11px] text-slate-300 space-y-3 leading-relaxed">
+                          
+                          <!-- Mixamo -->
+                          <div class="border-b border-slate-800/50 pb-2">
+                            <span class="text-white font-bold">• Mixamo (<a href="https://www.mixamo.com" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">mixamo.com</a>)</span>: The 3D Soldier character model (<code class="text-amber-300 font-mono text-[9.5px]">soldier.glb</code>) and animations used for the FPS combat bots are provided courtesy of <a href="https://www.mixamo.com" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Mixamo</a>.
+                            <div class="text-[9.5px] text-slate-400 pl-3.5 mt-1 space-y-0.5 border-l border-slate-800">
+                              <div>• <strong class="text-slate-300">Permitted Use</strong>: Royalty-free use in commercial, personal, and educational 3D game projects.</div>
+                              <div>• <strong class="text-slate-300">Restrictions</strong>: Stand-alone redistribution or resale of raw Mixamo source assets is strictly prohibited.</div>
+                            </div>
+                          </div>
+
+                          <!-- Djinn Bestiary -->
+                          <div class="border-b border-slate-800/50 pb-2">
+                            <span class="text-white font-bold">• Djinn Bestiary — Ancient Oddities – Vol. 1 (13 Free Potions)</span>: Used for high-fidelity inventory item designs and MOBA potion layouts. Licensed for royalty-free use in commercial and personal game development projects.
+                          </div>
+
+                          <!-- Black Fly -->
+                          <div class="border-b border-slate-800/50 pb-2">
+                            <span class="text-white font-bold">• BLACK FLY by Audionautix</span> (<a href="http://audionautix.com" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">http://audionautix.com</a>): Audio background track used for MOBA battle environments. Licensed under Creative Commons Attribution-ShareAlike 3.0 Unported.
+                          </div>
+
+                          <!-- Silverstone -->
+                          <div class="border-b border-slate-800/50 pb-2">
+                            <span class="text-white font-bold">• Music by <a href="https://pixabay.com/users/sonican-38947841/?utm_source=link-attribution&amp;utm_medium=referral&amp;utm_campaign=music&amp;utm_content=379413" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Dvir Silverstone</a></span> from <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Pixabay</a>
+                          </div>
+
+                          <!-- Emmraan -->
+                          <div class="border-b border-slate-800/50 pb-2">
+                            <span class="text-white font-bold">• Music by <a href="https://pixabay.com/users/emmraan-24732583/?utm_source=link-attribution&amp;utm_medium=referral&amp;utm_campaign=music&amp;utm_content=280277" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Emmraan</a></span> from <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Pixabay</a>
+                          </div>
+
+                          <!-- Towers WoW -->
+                          <div class="pb-0">
+                            <span class="text-white font-bold">• Towers WoW</span> (<a href="https://skfb.ly/6XtCI" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">https://skfb.ly/6XtCI</a>) by CGArt is licensed under Creative Commons Attribution (<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">http://creativecommons.org/licenses/by/4.0/</a>).
+                          </div>
+
+                        </div>
+                      </div>
+                      
+                      <!-- Mixamo Credit -->
+                      <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <strong class="text-white text-[11px]">Mixamo (mixamo.com)</strong>
+                          <span class="text-[8px] sm:text-[9px] font-mono text-amber-400 bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-600/30">Royalty-Free Use</span>
+                        </div>
+                        <p class="text-slate-400 text-[10px]">
+                          The 3D Soldier character model (<code class="text-amber-300 font-mono text-[9px]">soldier.glb</code>) and animations used for the FPS combat bots are provided courtesy of <a href="https://www.mixamo.com" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Mixamo</a>.
+                        </p>
+                        <div class="text-[9px] text-slate-500 font-medium pl-2 border-l border-slate-800 space-y-0.5">
+                          <div>• <strong class="text-slate-400">Permitted Use:</strong> Royalty-free use in commercial, personal, and educational 3D game projects.</div>
+                          <div>• <strong class="text-slate-400">Restrictions:</strong> Stand-alone redistribution or resale of raw Mixamo source assets is strictly prohibited.</div>
+                        </div>
+                      </div>
+
+                      <!-- Potions Credit -->
+                      <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <strong class="text-white text-[11px]">Djinn Bestiary — Ancient Oddities – Vol. 1</strong>
+                          <span class="text-[8px] sm:text-[9px] font-mono text-amber-400 bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-600/30">Royalty-Free Potions</span>
+                        </div>
+                        <p class="text-slate-400 text-[10px]">
+                          Used for high-fidelity inventory item designs and MOBA potion layouts. Licensed for royalty-free use in commercial and personal game development projects.
+                        </p>
+                      </div>
+
+                      <!-- Black Fly Credit -->
+                      <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <strong class="text-white text-[11px]">BLACK FLY by Audionautix</strong>
+                          <span class="text-[8px] sm:text-[9px] font-mono text-purple-400 bg-purple-950/60 px-1.5 py-0.5 rounded border border-purple-600/30">CC BY-SA 3.0</span>
+                        </div>
+                        <p class="text-slate-400 text-[10px]">
+                          Audio background track used for MOBA battle environments by Jason Shaw at <a href="http://audionautix.com" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">audionautix.com</a>. Licensed under Creative Commons Attribution-ShareAlike 3.0 Unported.
+                        </p>
+                      </div>
+
+                      <!-- Pixabay Silverstone Credit -->
+                      <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <strong class="text-white text-[11px]">Pixabay Track by Dvir Silverstone</strong>
+                          <span class="text-[8px] sm:text-[9px] font-mono text-purple-400 bg-purple-950/60 px-1.5 py-0.5 rounded border border-purple-600/30">Pixabay License</span>
+                        </div>
+                        <p class="text-slate-400 text-[10px]">
+                          Music by <a href="https://pixabay.com/users/sonican-38947841/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=379413" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Dvir Silverstone</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=379413" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Pixabay</a>.
+                        </p>
+                      </div>
+
+                      <!-- Pixabay Emmraan Credit -->
+                      <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <strong class="text-white text-[11px]">Pixabay Track by Emmraan</strong>
+                          <span class="text-[8px] sm:text-[9px] font-mono text-purple-400 bg-purple-950/60 px-1.5 py-0.5 rounded border border-purple-600/30">Pixabay License</span>
+                        </div>
+                        <p class="text-slate-400 text-[10px]">
+                          Music by <a href="https://pixabay.com/users/emmraan-24732583/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=280277" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Emmraan</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=280277" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Pixabay</a>.
+                        </p>
+                      </div>
+
+                      <!-- Towers WoW Credit -->
+                      <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800 space-y-1">
+                        <div class="flex items-center justify-between">
+                          <strong class="text-white text-[11px]">Towers WoW by CGArt</strong>
+                          <span class="text-[8px] sm:text-[9px] font-mono text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-600/30">CC BY 4.0</span>
+                        </div>
+                        <p class="text-slate-400 text-[10px]">
+                          3D Tower Model by <strong class="text-slate-200">CGArt</strong> (<a href="https://skfb.ly/6XtCI" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">https://skfb.ly/6XtCI</a>) is licensed under Creative Commons Attribution (<a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">CC BY 4.0</a>).
+                        </p>
+                      </div>
+
+                    </div>
+                  </div>
+
+                  <!-- Section: 3D Game Assets & Art Credits -->
+                  <div class="bg-black/40 border border-slate-800/80 p-3.5 rounded-xl space-y-2.5">
+                    <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center space-x-1.5">
+                      <span>🎨</span> <span>3D Game Assets & Art Credits</span>
+                    </h3>
+                    <ul class="space-y-2 text-[10px] sm:text-[11px] text-slate-300">
+                      <li class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+                        <div class="flex items-center justify-between mb-0.5">
+                          <strong class="text-white font-semibold">Mixamo 3D Characters & Rigging</strong>
+                          <span class="text-[9px] text-amber-400 font-mono">Royalty-Free Agreement</span>
+                        </div>
+                        <span class="text-slate-400 leading-normal block">
+                          The 3D Soldier model (<code class="text-amber-300 font-mono text-[9px]">soldier.glb</code>) and combat bot animations are provided courtesy of <a href="https://www.mixamo.com" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Mixamo.com</a>. Royalty-free for commercial, personal, and educational 3D game projects. Standalone redistribution/resale of raw source assets is strictly prohibited.
+                        </span>
+                      </li>
+
+                      <li class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+                        <div class="flex items-center justify-between mb-0.5">
+                          <strong class="text-white font-semibold">Towers WoW (3D Defensive Tower)</strong>
+                          <span class="text-[9px] text-emerald-400 font-mono bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-600/30">CC BY 4.0</span>
+                        </div>
+                        <span class="text-slate-400 leading-normal block">
+                          3D Tower Model by <strong class="text-slate-200">CGArt</strong> (<a href="https://skfb.ly/6XtCI" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">https://skfb.ly/6XtCI</a>) is licensed under <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Creative Commons Attribution 4.0 International (CC BY 4.0)</a>.
+                        </span>
+                      </li>
+
+                      <li class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+                        <div class="flex items-center justify-between mb-0.5">
+                          <strong class="text-white font-semibold">Djinn Bestiary — Ancient Oddities (Vol. 1: 13 Free Potions)</strong>
+                          <span class="text-[9px] text-amber-400 font-mono">Royalty-Free License</span>
+                        </div>
+                        <span class="text-slate-400 leading-normal block">
+                          High-fidelity inventory item designs, flasks, and MOBA potion artwork. Licensed for royalty-free use in commercial and personal game development projects.
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <!-- Section: Audio, Music & Sound Design -->
+                  <div class="bg-black/40 border border-slate-800/80 p-3.5 rounded-xl space-y-2.5">
+                    <h3 class="text-xs font-bold text-purple-400 uppercase tracking-wider flex items-center space-x-1.5">
+                      <span>🎵</span> <span>Music & Audio Sound Design</span>
+                    </h3>
+                    <ul class="space-y-2 text-[10px] sm:text-[11px] text-slate-300">
+                      <li class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+                        <div class="flex items-center justify-between mb-0.5">
+                          <strong class="text-white font-semibold">BLACK FLY by Audionautix</strong>
+                          <span class="text-[9px] text-purple-400 font-mono bg-purple-950/60 px-1.5 py-0.5 rounded border border-purple-600/30">CC BY-SA 3.0</span>
+                        </div>
+                        <span class="text-slate-400 leading-normal block">
+                          Original audio soundtrack used for MOBA battle environments by Jason Shaw at <a href="http://audionautix.com" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Audionautix.com</a>. Licensed under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)</a>.
+                        </span>
+                      </li>
+
+                      <li class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+                        <div class="flex items-center justify-between mb-0.5">
+                          <strong class="text-white font-semibold">Pixabay Music Attributions</strong>
+                          <span class="text-[9px] text-purple-400 font-mono">Pixabay License</span>
+                        </div>
+                        <span class="text-slate-400 leading-normal block">
+                          • Music by <a href="https://pixabay.com/users/sonican-38947841/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=379413" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Dvir Silverstone</a> from <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Pixabay</a>.<br>
+                          • Music by <a href="https://pixabay.com/users/emmraan-24732583/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=280277" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Emmraan</a> from <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">Pixabay</a>.
+                        </span>
+                      </li>
+
+                      <li class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+                        <div class="flex items-center justify-between mb-0.5">
+                          <strong class="text-white font-semibold">Synthesized FX Engine</strong>
+                          <span class="text-[9px] text-teal-400 font-mono">Web Audio API</span>
+                        </div>
+                        <span class="text-slate-400 leading-normal block">
+                          Interactive ability hits, projectile explosions, gold coins, and UI cues are generated procedurally in real-time via the browser's native Web Audio API oscillators and gain envelopes.
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <!-- Section: Legal Note / Trademark Notice -->
+                  <div class="bg-black/40 border border-slate-800/80 p-3.5 rounded-xl space-y-1.5 text-[9px] sm:text-[10px] text-slate-400 leading-relaxed">
+                    <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center space-x-1.5">
+                      <span>⚖️</span> <span>Legal Note & Trademark Notice</span>
+                    </h3>
+                    <p>
+                      OpenGL, WebGL, Google Filament PBR reference, and related marks/logos are trademarks or registered trademarks of their respective owners (Google LLC, the Khronos Group, etc.). These names, badges, and logos are for identification, reference, and attribution purposes only.
+                    </p>
+                    <p class="italic text-slate-500">
+                      This project is an independent open-source pure Web JavaScript 3D engine and is not affiliated with, endorsed by, or sponsored by Google LLC or the Khronos Group.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="border-t border-amber-500/20 pt-3 sm:pt-4 flex justify-end">
+                  <button id="moba-btn-about-ok" class="bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-black px-6 py-2 rounded-xl text-xs uppercase tracking-wider transition-all shadow-[0_4px_20px_rgba(245,158,11,0.25)] hover:scale-[1.02] cursor-pointer">
+                    Understood
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 🏆 MOBA Game Over Banner & Modal -->
+            <!-- ========================================== -->
+            <div id="moba-gameover-modal" style="display: none;" class="absolute inset-0 z-50 flex items-center justify-center p-6 bg-black/95 select-none pointer-events-auto font-sans">
+              <div class="w-full max-w-md bg-slate-900 border border-red-500/40 rounded-3xl shadow-2xl p-8 text-center flex flex-col items-center">
+                <span class="text-5xl" id="moba-gameover-icon">🏆</span>
+                <h1 class="text-3xl font-black text-white tracking-tight uppercase mt-4 mb-1" id="moba-gameover-title">RED TEAM VICTORY!</h1>
+                <p class="text-[11px] text-amber-500 font-bold uppercase tracking-widest border-b border-slate-800 pb-4 w-full" id="moba-gameover-sub">THE ENEMY TRON HAS BEEN UTTERLY DESTROYED</p>
+                
+                <div class="w-full py-6 space-y-2 text-xs">
+                  <div class="flex justify-between items-center px-4 py-2 bg-black/40 border border-slate-800/40 rounded-lg text-slate-300">
+                    <span class="text-slate-400">Your Champion:</span>
+                    <span id="moba-gameover-hero" class="font-bold text-white">Arissa</span>
+                  </div>
+                  <div class="flex justify-between items-center px-4 py-2 bg-black/40 border border-slate-800/40 rounded-lg text-slate-300">
+                    <span class="text-slate-400">Total Match Time:</span>
+                    <span id="moba-gameover-time" class="font-bold text-slate-300 font-mono">03:45</span>
+                  </div>
+                  <div class="flex justify-between items-center px-4 py-2 bg-black/40 border border-slate-800/40 rounded-lg text-slate-300">
+                    <span class="text-slate-400">Your Base Status:</span>
+                    <span id="moba-gameover-base" class="font-bold text-emerald-400">100% Intact</span>
+                  </div>
+                </div>
+
+                <button id="moba-btn-gameover-close" class="w-full bg-gradient-to-r from-red-700 to-red-600 hover:from-red-800 hover:to-red-700 border border-red-500/20 text-white py-3 rounded-2xl text-xs font-black transition-all shadow-md cursor-pointer">
+                  RETURN TO CHAMPION LOBBY
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="main.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function() {
+          navigator.serviceWorker.register("/sw.js").catch(function(err) {
+            console.log("ServiceWorker registration failed: ", err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

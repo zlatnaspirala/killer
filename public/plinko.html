@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-demo="plinko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Killer — 3D Plinko Cascade</title>
+    <meta name="description" content="3D Plinko Cascade showcase with worker-threaded physics powered by Killer WebGL2 JS Engine." />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.__KILLER_DEMO__ = "plinko";</script>
+  </head>
+  <body class="app-body">
+    <div id="app-root">
+      <main class="main-tab-viewport">
+        <div class="tab-content active" id="tab-viewport">
+          <div class="canvas-container" id="canvas-container" tabindex="0">
+            <canvas id="engine-canvas"></canvas>
+
+            <!-- Minimal In-Game 30/60 FPS Badge -->
+            <div id="gameplay-fps-badge" class="gameplay-fps-badge" style="position: absolute; top: 12px; right: 14px; z-index: 100; pointer-events: none; user-select: none; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #34d399; background: rgba(5, 10, 20, 0.75); border: 1px solid rgba(52, 211, 153, 0.35); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+              <span id="fps-counter">60.0 FPS</span>
+            </div>
+            
+            <!-- Interactive 3D Vertex/Triangle Debug Telemetry Overlay (Controlled by DEBUG_RENDER_DATA) -->
+            <div id="debug-overlay-canvas" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120; overflow: hidden;"></div>
+
+            <!-- 🟢 3D Plinko Interactive Panel (Demo 06) -->
+            <div id="plinko-overlay" class="plinko-overlay-panel" style="display: none;">
+              <div class="plinko-header">
+                <div class="plinko-header-row">
+                  <div class="plinko-title">🟢 3D PLINKO CASCADE</div>
+                  <button id="btn-plinko-close" class="plinko-header-btn" title="Minimize Panel" aria-label="Minimize Panel">✕</button>
+                </div>
+                <div class="plinko-subtitle">REAL-TIME NATIVE PHYSICS SYSTEM</div>
+              </div>
+
+              <!-- Stats Box -->
+              <div class="plinko-stat-box">
+                <div class="plinko-stat-cell">
+                  <span class="plinko-stat-label">💰 Credits</span>
+                  <span class="plinko-stat-value gold" id="plinko-credits-val">1000</span>
+                </div>
+                <div class="plinko-stat-cell">
+                  <span class="plinko-stat-label">🔥 Last Win</span>
+                  <span class="plinko-stat-value green" id="plinko-payout-val">0</span>
+                </div>
+                <div class="plinko-stat-cell" style="margin-top: 6px;">
+                  <span class="plinko-stat-label">🔮 Dropped</span>
+                  <span class="plinko-stat-value" id="plinko-dropped-val">0</span>
+                </div>
+                <div class="plinko-stat-cell" style="margin-top: 6px;">
+                  <span class="plinko-stat-label">🏆 Best</span>
+                  <span class="plinko-stat-value gold" id="plinko-highscore-val">1000</span>
+                </div>
+              </div>
+
+              <!-- Peg Rows Selector -->
+              <div class="plinko-control-group">
+                <span class="plinko-group-label">1. Peg Rows (Pyramid Height)</span>
+                <div class="plinko-grid-selector" id="plinko-rows-selector">
+                  <button class="plinko-size-btn active" data-rows="8">8 Rows</button>
+                  <button class="plinko-size-btn" data-rows="10">10 Rows</button>
+                  <button class="plinko-size-btn" data-rows="12">12 Rows</button>
+                </div>
+              </div>
+
+              <!-- Physics Engine Solver Selector -->
+              <div class="plinko-control-group">
+                <span class="plinko-group-label">2. Physics Engine Solver (Worker-Threaded)</span>
+                <div style="position: relative; width: 100%;">
+                  <select id="select-plinko-engine" style="width: 100%; height: 32px; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 0 10px; color: #e2e8f0; font-size: 11px; cursor: pointer; outline: none; transition: all 0.2s; appearance: none; -webkit-appearance: none;">
+                    <option value="ammo" selected>🚀 Ammo Continuous CCD Solver (Web Worker)</option>
+                    <option value="jolt">🎮 Jolt 3D Constraint Solver (Web Worker)</option>
+                    <option value="cannon">📦 Cannon.js 3D Rigid Solver (Web Worker)</option>
+                    <option value="rapier">⚡ Rapier 3D SIMD WASM Solver (Web Worker)</option>
+                    <option value="physx">🌐 PhysX / NVIDIA Kinematic Core (Web Worker)</option>
+                    <option value="classic2d">⚡ Analytical JS Micro-Solver (Web Worker)</option>
+                  </select>
+                  <div style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #10b981; font-size: 8px;">▼</div>
+                </div>
+              </div>
+
+              <!-- Ball Style Selector -->
+              <div class="plinko-control-group">
+                <span class="plinko-group-label">3. Ball Material / Aesthetics</span>
+                <div class="plinko-grid-selector" id="plinko-style-selector">
+                  <button class="plinko-type-btn active" data-type="neon">🟢 Neon</button>
+                  <button class="plinko-type-btn" data-type="chrome">💿 Chrome</button>
+                  <button class="plinko-type-btn" data-type="ruby">🔴 Ruby</button>
+                </div>
+              </div>
+
+              <!-- Peg Impact Visual Effect Selector -->
+              <div class="plinko-control-group">
+                <span class="plinko-group-label">4. Peg Impact Visual Effect (Radius Circles)</span>
+                <div class="plinko-grid-selector" id="plinko-effect-selector" style="grid-template-columns: 1fr 1fr; gap: 6px;">
+                  <button class="plinko-effect-btn active" data-effect="pulsering">⭕ Pulse Ring</button>
+                  <button class="plinko-effect-btn" data-effect="chromatic">🌈 Chromatic</button>
+                  <button class="plinko-effect-btn" data-effect="electro">⚡ Electro</button>
+                  <button class="plinko-effect-btn" data-effect="halo">✨ Radiant Halo</button>
+                </div>
+              </div>
+
+              <!-- Additive Trail Effect Selector -->
+              <div class="plinko-control-group">
+                <span class="plinko-group-label">5. Ball Trail (Blend Add &amp; Pulse)</span>
+                <div class="plinko-grid-selector" id="plinko-trail-selector">
+                  <button class="plinko-trail-btn active" data-trail="pulse">✨ Pulse Glow</button>
+                  <button class="plinko-trail-btn" data-trail="rainbow">🌈 Rainbow</button>
+                  <button class="plinko-trail-btn" data-trail="off">🚫 Off</button>
+                </div>
+              </div>
+
+              <!-- Real-time Physics Sliders -->
+              <div class="plinko-control-group">
+                <span class="plinko-group-label">6. Environmental Gravity &amp; Friction</span>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">
+                      <span>Gravity Acceleration</span>
+                      <span id="plinko-gravity-lbl">-4.0 m/s²</span>
+                    </div>
+                    <input type="range" id="slider-plinko-gravity" min="-10.0" max="-1.0" step="0.5" value="-4.0" style="width: 100%; accent-color: #10b981; background: #1e293b; border-radius: 4px; height: 5px; cursor: pointer;" />
+                  </div>
+                  <div>
+                    <div style="display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">
+                      <span>Peg Bounciness (Restitution)</span>
+                      <span id="plinko-bounciness-lbl">55%</span>
+                    </div>
+                    <input type="range" id="slider-plinko-bounciness" min="0.1" max="0.9" step="0.05" value="0.55" style="width: 100%; accent-color: #10b981; background: #1e293b; border-radius: 4px; height: 5px; cursor: pointer;" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Primary Game Controls -->
+              <div class="plinko-control-group" style="border: none; margin-bottom: 0; padding-bottom: 0;">
+                <span class="plinko-group-label">7. Launch Mechanics</span>
+                <button id="btn-plinko-drop" class="plinko-primary-btn">🔮 DROP BALL (-10 Credits)</button>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px;">
+                  <button id="btn-plinko-autodrop" class="plinko-secondary-btn">🔄 AUTO-DROP: OFF</button>
+                  <button id="btn-plinko-reset" class="plinko-secondary-btn">🧹 RESET BOARD</button>
+                </div>
+              </div>
+
+              <!-- Camera Choice Modal (Inside Plinko Overlay for elegant containment) -->
+              <div id="plinko-camera-modal" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(9, 21, 16, 0.98); z-index: 100; flex-direction: column; justify-content: center; align-items: center; padding: 24px; border-radius: 12px; text-align: center;">
+                <div style="font-size: 40px; margin-bottom: 12px; filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4));">🎥</div>
+                <h4 style="font-size: 16px; font-weight: bold; color: #10b981; margin-bottom: 8px; letter-spacing: 0.05em; text-transform: uppercase;">Join Plinko Multiplayer</h4>
+                <p style="font-size: 11px; color: #a7f3d0; margin-bottom: 20px; line-height: 1.5; max-width: 280px; margin-left: auto; margin-right: auto;">Do you want to share your camera and microphone for a live WebRTC video call with other players in the Plinko lobby, or use a simple avatar?</p>
+                
+                <div style="display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 250px;">
+                  <button id="btn-plinko-cam-yes" class="plinko-primary-btn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); font-size: 12px; padding: 10px; font-weight: bold;">
+                    🎥 SHARE CAMERA &amp; JOIN
+                  </button>
+                  <button id="btn-plinko-cam-no" class="plinko-secondary-btn" style="font-size: 12px; padding: 10px; background: rgba(255,255,255,0.05); color: #cbd5e1; border-color: rgba(255,255,255,0.15); font-weight: bold;">
+                    👤 JOIN WITH AVATAR
+                  </button>
+                  <button id="btn-plinko-cam-cancel" style="font-size: 11px; background: none; border: none; color: #94a3b8; cursor: pointer; margin-top: 8px; text-decoration: underline; outline: none;">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+
+              <!-- Multiplayer Lobby Panel -->
+              <div id="plinko-multiplayer-panel" style="background: rgba(16, 37, 28, 0.7); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 8px; margin: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-weight: bold; font-size: 12px; color: #6ee7b7; display: flex; align-items: center; gap: 4px;">👥 MULTIPLAYER LOBBY</span>
+                  <span id="plinko-net-status" style="font-size: 10px; font-weight: 700; color: #ef4444; text-transform: uppercase; background: rgba(239, 68, 68, 0.1); padding: 2px 6px; border-radius: 4px;">Single Player</span>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                  <button id="btn-plinko-join-public" class="plinko-primary-btn" style="flex: 1; padding: 6px 10px; font-size: 11px; font-weight: bold; background: linear-gradient(135deg, #059669 0%, #047857 100%); border-color: #10b981;">🌐 JOIN PUBLIC LOBBY</button>
+                  <button id="btn-plinko-leave-public" class="plinko-effect-btn" style="display: none; flex: 1; padding: 6px 10px; font-size: 11px; font-weight: bold; background: rgba(220, 38, 38, 0.2); border-color: #ef4444; color: #fca5a5;">✕ LEAVE LOBBY</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 🟢 Plinko Banner Info -->
+            <div id="plinko-banner" class="plinko-banner" style="display: none;">
+              <span>🟢 <b>Demo 06 Active: 3D Plinko Cascade</b> &bull; Left Drag to rotate board &bull; Click DROP BALL to test your luck!</span>
+              <span id="plinko-stats-summary" style="color: #34d399; font-weight: bold;">Cost: 10 | High Score: 1000</span>
+            </div>
+
+            <!-- 🟢 Floating Mobile Button to Reopen Plinko Controls -->
+            <button id="plinko-mobile-fab" class="plinko-mobile-fab" style="display: none;">
+              <span>⚙️ PLINKO CONTROLS</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="main.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function() {
+          navigator.serviceWorker.register("/sw.js").catch(function(err) {
+            console.log("ServiceWorker registration failed: ", err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

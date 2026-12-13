@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-demo="bingo">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Killer — 3D Diamond Drum Bingo</title>
+    <meta name="description" content="3D Real-Physics Bingo & Diamond Drum showcase powered by Killer WebGL2 JS Engine." />
+    <link rel="icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>window.__KILLER_DEMO__ = "bingo";</script>
+  </head>
+  <body class="app-body">
+    <div id="app-root">
+      <main class="main-tab-viewport">
+        <div class="tab-content active" id="tab-viewport">
+          <div class="canvas-container" id="canvas-container" tabindex="0">
+            <canvas id="engine-canvas"></canvas>
+
+            <!-- Minimal In-Game 30/60 FPS Badge -->
+            <div id="gameplay-fps-badge" class="gameplay-fps-badge" style="position: absolute; top: 12px; right: 14px; z-index: 100; pointer-events: none; user-select: none; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #34d399; background: rgba(5, 10, 20, 0.75); border: 1px solid rgba(52, 211, 153, 0.35); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+              <span id="fps-counter">60.0 FPS</span>
+            </div>
+            
+            <!-- Interactive 3D Vertex/Triangle Debug Telemetry Overlay (Controlled by DEBUG_RENDER_DATA) -->
+            <div id="debug-overlay-canvas" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120; overflow: hidden;"></div>
+
+            <!-- 🎱 3D Real-Physics Bingo Panel (Demo 08) -->
+            <div id="bingo-overlay" class="bingo-overlay-panel" style="display: none;">
+              <div class="bingo-header">
+                <div class="bingo-header-row">
+                  <div class="bingo-title">🎱 3D DIAMOND DRUM BINGO</div>
+                  <button id="btn-bingo-close" class="plinko-header-btn" title="Minimize Panel" aria-label="Minimize Panel">✕</button>
+                </div>
+                <div class="bingo-subtitle">CONTINUOUS RIGID-BODY KINEMATICS &amp; CLASSIC 75-BALL RULES</div>
+              </div>
+
+              <!-- Live Drawn Ball Callout Row -->
+              <div class="bingo-callout-row">
+                <div id="bingo-drawn-ball" class="bingo-big-ball ball-cat-none">
+                  <span class="ball-letter" id="bingo-drawn-letter">--</span>
+                  <span class="ball-num" id="bingo-drawn-number">--</span>
+                </div>
+                <div class="bingo-callout-info">
+                  <div class="bingo-callout-label">CURRENT CALLED BALL</div>
+                  <div class="bingo-callout-text" id="bingo-drawn-text">Press Spin Drum to Draw!</div>
+                  <div class="bingo-history-strip" id="bingo-history-strip">
+                    <!-- Recent 5 drawn balls -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Interactive 5x5 Player Bingo Card -->
+              <div class="bingo-card-container">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <span style="font-size: 11px; font-weight: bold; color: #38bdf8;">YOUR BINGO CARD</span>
+                  <span id="bingo-win-badge" class="bingo-win-badge">🎉 BINGO!</span>
+                </div>
+                <div class="bingo-card" id="bingo-card-grid">
+                  <!-- Generated dynamically in JS -->
+                </div>
+              </div>
+
+              <!-- Gameplay Controls & Buttons -->
+              <div class="plinko-control-group" style="padding: 10px 14px 14px; border-top: 1px solid rgba(56, 189, 248, 0.2);">
+                <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                  <button id="btn-bingo-spin" class="plinko-primary-btn" style="flex: 1.4; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border-color: #38bdf8; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);">
+                    🎱 SPIN &amp; DRAW
+                  </button>
+                  <button id="btn-bingo-autodraw" class="plinko-secondary-btn" style="flex: 1;">
+                    ⚡ AUTO DRAW
+                  </button>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <button id="btn-bingo-newcard" class="plinko-secondary-btn" style="flex: 1;">
+                    🃏 NEW CARD
+                  </button>
+                  <button id="btn-bingo-reset" class="plinko-secondary-btn" style="flex: 1;">
+                    🔄 NEW ROUND
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 🎱 Floating Viewport HUD (Top Center) -->
+            <div id="bingo-banner" class="bingo-banner-hud" style="display: none;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <div id="bingo-banner-ball" class="bingo-mini-ball ball-cat-none" style="width: 32px; height: 32px; font-size: 13px;">--</div>
+                <div style="display: flex; flex-direction: column;">
+                  <span style="font-size: 9px; color: #94a3b8; font-family: monospace;">LAST CALLED</span>
+                  <span id="bingo-banner-text" style="font-size: 13px; font-weight: bold; color: #ffffff;">Ready</span>
+                </div>
+              </div>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <span id="bingo-banner-win" class="bingo-win-badge">BINGO!</span>
+                <button id="bingo-banner-toggle-card-btn" class="roulette-banner-bets-btn" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+                  <span>🃏 CARD</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 🎱 Desktop / Mobile Trigger Button -->
+            <button id="bingo-mobile-fab" class="plinko-mobile-fab" style="display: none; background: #0284c7; border: 1px solid #38bdf8; box-shadow: 0 4px 16px rgba(2, 132, 199, 0.4);">
+              <span>🃏 BINGO CARD</span>
+            </button>
+            <button id="bingo-desktop-show-btn" class="roulette-desktop-fab" style="display: none; border-color: rgba(56, 189, 248, 0.4); background: rgba(10, 18, 30, 0.85); color: #38bdf8;">
+              <span>🎱 SHOW BINGO</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="main.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function() {
+          navigator.serviceWorker.register("/sw.js").catch(function(err) {
+            console.log("ServiceWorker registration failed: ", err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

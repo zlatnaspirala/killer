@@ -1589,7 +1589,7 @@ export class WorkspaceUIExtension {
       this.physicsWorker = new Worker('./physics-worker.js');
       this.physicsWorker.onmessage = (e) => {
         const data = e.data;
-        if (data && data.type === 'tickResult') {
+        if (data && data.type === 'tickResult' && typeof this.handlePhysicsWorkerTickResult === 'function') {
           this.handlePhysicsWorkerTickResult(data);
         }
       };
