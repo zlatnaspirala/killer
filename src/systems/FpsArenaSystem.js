@@ -2952,11 +2952,11 @@ export class FpsArenaExtension {
     const gl = this.gl;
     if (!gl || !progInfo) return;
 
-    // Reset standard directional lights for a clear, bright studio lighting setup with luminous highlights for HDR bloom
+    const isFpsScene = isFpsDemo(this.state.demoScene);
     if (progInfo.uLightDir) gl.uniform3fv(progInfo.uLightDir, [0.4, 0.6, 1.8]);
-    if (progInfo.uLightColor) gl.uniform3fv(progInfo.uLightColor, [3.8, 3.6, 3.3]);
+    if (progInfo.uLightColor) gl.uniform3fv(progInfo.uLightColor, isFpsScene ? [1.8, 1.75, 1.65] : [3.8, 3.6, 3.3]);
     if (progInfo.uFillLightDir) gl.uniform3fv(progInfo.uFillLightDir, [-0.4, -0.6, 1.2]);
-    if (progInfo.uFillLightColor) gl.uniform3fv(progInfo.uFillLightColor, [1.3, 1.25, 1.20]);
+    if (progInfo.uFillLightColor) gl.uniform3fv(progInfo.uFillLightColor, isFpsScene ? [0.35, 0.38, 0.45] : [1.3, 1.25, 1.20]);
 
     // Reset point and spot lights to 0 to prevent light pollution from other demos (like MOBA)
     if (progInfo.uNumPointLights) {

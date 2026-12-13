@@ -419,10 +419,10 @@ export class WorkspaceUIExtension {
       },
       bloom: {
         enabled: true,
-        threshold: 0.72,
-        sensitivity: 0.45,
-        intensity: 0.38,
-        radius: 0.95,
+        threshold: 0.88,
+        sensitivity: 0.24,
+        intensity: 0.12,
+        radius: 0.7,
         passes: 4,
         anamorphic: false,
         chromatic: false

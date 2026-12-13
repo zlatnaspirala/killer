@@ -462,10 +462,10 @@ export class EngineApp {
         this.postProcState.bloom = {
           ...(this.postProcState.bloom || {}),
           enabled: true,
-          threshold: 0.72,
-          sensitivity: 0.45,
-          intensity: 0.38,
-          radius: 0.95,
+          threshold: 0.88,
+          sensitivity: 0.24,
+          intensity: 0.12,
+          radius: 0.7,
           passes: 4,
           anamorphic: false,
           chromatic: false
@@ -3440,7 +3440,11 @@ void main() {
     if (isMobaDemo(ds)) return;
 
     const gl = this.gl;
-    gl.disable(gl.DEPTH_TEST);
+    if (this.state.depthTest) {
+      gl.enable(gl.DEPTH_TEST);
+    } else {
+      gl.disable(gl.DEPTH_TEST);
+    }
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
