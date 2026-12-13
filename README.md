@@ -25,6 +25,7 @@ Rather than mixing rendering, math, physics, asset loading, networking, UI overl
 .
 ├── index.html                        # Workbench viewport, HUD overlays, Project workspace & API docs
 ├── main.js                           # Slim bootstrap entry point (instantiates EngineApp)
+├── index.js                          # Unified engine root namespace export (`killer` object)
 ├── style.css                         # Viewport, HUD, MOBA & workbench styles
 ├── physics-worker.js                 # Dedicated Web Worker for rigid-body & analytical physics
 ├── server.js                         # Production Node HTTP + WebSocket server (MOBA parties, Roulette backend, WebRTC signaling)
@@ -43,6 +44,21 @@ Rather than mixing rendering, math, physics, asset loading, networking, UI overl
 │   ├── q3dm17.js                     # Space arena map geometry, jump pads & spawns
 │   ├── ztn.js                        # Industrial arena map definition
 │   └── utils.js                      # Arena map builder utilities
+├── demos/                            # Root modular demo extensions (importing { killer } from '../index.js')
+│   ├── SlotMachineDemo.js            # 3D mechanical reels, lever physics & win particles
+│   ├── SlidingPuzzleDemo.js          # Dynamic UV-split 3D tile puzzle with shuffle & solver state
+│   ├── PlinkoDemo.js                 # Worker-driven pin cascade board with impact rings & trails
+│   ├── RouletteDemo.js               # Synchronized 3D Roulette wheel, physics ball & live countdown
+│   ├── BingoDemo.js                  # 3D tumbling diamond bingo cage, ball draw & auto-daub card
+│   ├── PongDemo.js                   # Retro 3D neon arcade Pong with AI/2P paddles & synth SFX
+│   └── moba/
+│       ├── MobaHeroData.js           # Hero roster (Arissa, Bot, Erika, Monster, Skeletonz, Woman Mobile) & abilities
+│       ├── MobaShop.js               # Gold economy, item shop & potion inventory
+│       ├── MobaAudio.js              # MOBA background music tracks & ability audio cues
+│       ├── MobaEntities.js           # Towers, Nexus, lane creep waves & jungle/forest layout
+│       ├── MobaCombat.js             # Basic attacks, Q/W/E/R spell execution & damage popups
+│       ├── MobaRenderer.js           # 3D lane rendering, spell VFX, minimap & health bars
+│       └── MobaGame.js               # MOBA party lobby, match lifecycle, HUD bindings & win conditions
 └── src/
     ├── core/
     │   ├── DemoRegistry.js           # Canonical demo IDs, labels, normalization & scene predicates
@@ -72,26 +88,11 @@ Rather than mixing rendering, math, physics, asset loading, networking, UI overl
     │   ├── CollisionSystem.js        # Swept capsule kinematics, AABB/sphere world & jump-pad solver
     │   ├── FpsArenaSystem.js         # FPS weapons, projectile simulation, bot AI & item pickups
     │   └── GpuParticleSystem.js      # GPU particle emitter & instanced spark/trail renderer
-    ├── ui/
-    │   ├── ConsoleTerminalUI.js      # Engine log stream & backend shell terminal panel
-    │   ├── InputController.js        # Keyboard, pointer lock, orbit/pan, virtual joystick & canvas clicks
-    │   ├── ShowroomUI.js             # Showroom controls, debug overlays & status indicators
-    │   └── WorkspaceUI.js            # Project subtabs, scene hierarchy, demo switcher & GLB/OBJ export
-    └── demos/
-        ├── SlotMachineDemo.js        # 3D mechanical reels, lever physics & win particles
-        ├── SlidingPuzzleDemo.js      # Dynamic UV-split 3D tile puzzle with shuffle & solver state
-        ├── PlinkoDemo.js             # Worker-driven pin cascade board with impact rings & trails
-        ├── RouletteDemo.js           # Synchronized 3D Roulette wheel, physics ball & live countdown
-        ├── BingoDemo.js              # 3D tumbling diamond bingo cage, ball draw & auto-daub card
-        ├── PongDemo.js               # Retro 3D neon arcade Pong with AI/2P paddles & synth SFX
-        └── moba/
-            ├── MobaHeroData.js       # Hero roster (Arissa, Bot, Erika, Monster, Skeletonz, Woman Mobile) & abilities
-            ├── MobaShop.js           # Gold economy, item shop & potion inventory
-            ├── MobaAudio.js          # MOBA background music tracks & ability audio cues
-            ├── MobaEntities.js       # Towers, Nexus, lane creep waves & jungle/forest layout
-            ├── MobaCombat.js         # Basic attacks, Q/W/E/R spell execution & damage popups
-            ├── MobaRenderer.js       # 3D lane rendering, spell VFX, minimap & health bars
-            └── MobaGame.js           # MOBA party lobby, match lifecycle, HUD bindings & win conditions
+    └── ui/
+        ├── ConsoleTerminalUI.js      # Engine log stream & backend shell terminal panel
+        ├── InputController.js        # Keyboard, pointer lock, orbit/pan, virtual joystick & canvas clicks
+        ├── ShowroomUI.js             # Showroom controls, debug overlays & status indicators
+        └── WorkspaceUI.js            # Project subtabs, scene hierarchy, demo switcher & GLB/OBJ export
 ```
 
 ---

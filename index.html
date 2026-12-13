@@ -13,51 +13,18 @@
   </head>
   <body class="app-body">
     <div id="app-root">
-      <!-- Global Top-Level Navigation Tabs Bar -->
-      <nav class="app-tabs-nav" id="app-tabs-nav">
-        <!-- ⚡ LIVE Dropdown (Side-by-side in first place) -->
-        <div class="flex items-center space-x-1.5 px-3 py-1 bg-gradient-to-r from-red-950/40 via-slate-900/80 to-slate-950/80 border-r border-slate-800/80 shrink-0 self-stretch mr-2" style="border-right-width: 1.5px; border-right-color: rgba(239, 68, 68, 0.35);">
-          <span class="text-red-500 font-extrabold text-[10px] sm:text-xs tracking-wider animate-pulse whitespace-nowrap">⚡ LIVE:</span>
-          <select id="viewport-demo-scene-select" class="bg-black/60 hover:bg-black/80 text-red-200 text-[10px] sm:text-[11px] font-bold border border-red-500/30 rounded px-1.5 py-1 focus:outline-none focus:border-red-500 max-w-[130px] sm:max-w-[200px] cursor-pointer transition-all">
-            <!-- Dynamic items populated by JS -->
-          </select>
-        </div>
-
-        <button class="tab-btn active" data-tab="viewport">
-          <span class="tab-icon">🖥️</span>
-          <span>3D Viewport</span>
-        </button>
-        <button class="tab-btn" data-tab="controls">
-          <span class="tab-icon">⚙️</span>
-          <span>Controls &amp; Demos</span>
-        </button>
-        <button class="tab-btn" data-tab="project">
-          <span class="tab-icon">📁</span>
-          <span>Project</span>
-        </button>
-        <button class="tab-btn" data-tab="status">
-          <span class="tab-icon">📊</span>
-          <span>Status</span>
-        </button>
-        <button class="tab-btn" data-tab="api-docs">
-          <span class="tab-icon">📚</span>
-          <span>API DOCS</span>
-        </button>
-        <!-- Fullscreen Tab Action Button (Saves precious vertical screen real estate!) -->
-        <button id="btn-fullscreen" class="ml-auto flex items-center space-x-1 hover:bg-slate-800/40 text-sky-400 font-bold border-l border-slate-800/80 px-4 py-2 text-xs transition-all cursor-pointer" title="Toggle Fullscreen">
-          <span class="tab-icon">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="inline-block align-middle"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-          </span>
-          <span class="text-[11px] sm:text-xs">Fullscreen</span>
-        </button>
-      </nav>
-
-      <!-- Full-Page Main Tab Viewport Container -->
+      <!-- Full-Page Main Tab Viewport Container (Header removed for clean, full-screen gameplay) -->
       <main class="main-tab-viewport">
         <!-- Tab 1: Full-Page 3D Render Viewport -->
         <div class="tab-content active" id="tab-viewport">
           <div class="canvas-container" id="canvas-container" tabindex="0">
             <canvas id="engine-canvas"></canvas>
+            
+            <!-- Minimal In-Game 30/60 FPS Badge -->
+            <div id="gameplay-fps-badge" class="gameplay-fps-badge" style="position: absolute; top: 12px; right: 14px; z-index: 100; pointer-events: none; user-select: none; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #34d399; background: rgba(5, 10, 20, 0.75); border: 1px solid rgba(52, 211, 153, 0.35); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.4);">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #10b981;"></span>
+              <span id="fps-counter">60.0 FPS</span>
+            </div>
             
             <!-- Interactive 3D Vertex/Triangle Debug Telemetry Overlay (Controlled by DEBUG_RENDER_DATA) -->
             <div id="debug-overlay-canvas" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 120; overflow: hidden;"></div>
@@ -2163,7 +2130,7 @@
                 <div class="flex items-center justify-between">
                   <span class="text-slate-300 text-xs font-bold">WebGL2 Frame Rate</span>
                   <!-- FPS Counter Element -->
-                  <div class="fps-badge text-right font-mono font-black text-cyan-400 text-sm bg-cyan-950/40 border border-cyan-500/30 px-3 py-1 rounded" id="fps-counter">60.0 FPS</div>
+                  <div class="fps-badge text-right font-mono font-black text-cyan-400 text-sm bg-cyan-950/40 border border-cyan-500/30 px-3 py-1 rounded" id="fps-counter-status">60.0 FPS</div>
                 </div>
                 <p class="text-[10px] text-slate-500 mt-2">Real-time frames per second rendered by the WebGL2 JavaScript pipeline.</p>
               </div>
@@ -4242,7 +4209,7 @@
                       <span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 9999px; background: rgba(56,189,248,0.2); color: var(--accent-cyan); border: 1px solid rgba(56,189,248,0.4);">Pure ES Modules</span>
                     </h2>
                     <p style="font-size: 13px; color: var(--text-muted); max-width: 780px; line-height: 1.6;">
-                      Modular pure-JavaScript WebGL2 engine organized strictly by Single Responsibility Principle: <code>src/core/EngineApp.js</code> orchestrator, <code>src/shaders/</code> GLSL programs, <code>src/systems/CollisionSystem.js</code> capsule solver, <code>src/demos/</code> interactive 3D games, and <code>src/net/NetworkManager.js</code> WebSocket/WebRTC sync.
+                      Modular pure-JavaScript WebGL2 engine organized strictly by Single Responsibility Principle: unified <code>index.js</code> (<code>killer</code> namespace), <code>src/core/EngineApp.js</code> orchestrator, <code>src/shaders/</code> GLSL programs, <code>src/systems/CollisionSystem.js</code> capsule solver, root <code>demos/</code> interactive 3D games, and <code>src/net/NetworkManager.js</code> WebSocket/WebRTC sync.
                     </p>
                   </div>
                 </div>

@@ -54,19 +54,19 @@ import { registerShowroomUI } from '../ui/ShowroomUI.js';
 import { registerConsoleTerminalUI } from '../ui/ConsoleTerminalUI.js';
 import { registerInputController } from '../ui/InputController.js';
 import { registerWorkspaceUI } from '../ui/WorkspaceUI.js';
-import { registerSlotMachineDemo } from '../demos/SlotMachineDemo.js';
-import { registerSlidingPuzzleDemo } from '../demos/SlidingPuzzleDemo.js';
-import { registerPlinkoDemo } from '../demos/PlinkoDemo.js';
-import { registerRouletteDemo } from '../demos/RouletteDemo.js';
-import { registerBingoDemo } from '../demos/BingoDemo.js';
-import { registerPongDemo } from '../demos/PongDemo.js';
-import { registerMobaHeroData } from '../demos/moba/MobaHeroData.js';
-import { registerMobaShop } from '../demos/moba/MobaShop.js';
-import { registerMobaAudio } from '../demos/moba/MobaAudio.js';
-import { registerMobaEntities } from '../demos/moba/MobaEntities.js';
-import { registerMobaCombat } from '../demos/moba/MobaCombat.js';
-import { registerMobaRenderer } from '../demos/moba/MobaRenderer.js';
-import { registerMobaGame } from '../demos/moba/MobaGame.js';
+import { registerSlotMachineDemo } from '../../demos/SlotMachineDemo.js';
+import { registerSlidingPuzzleDemo } from '../../demos/SlidingPuzzleDemo.js';
+import { registerPlinkoDemo } from '../../demos/PlinkoDemo.js';
+import { registerRouletteDemo } from '../../demos/RouletteDemo.js';
+import { registerBingoDemo } from '../../demos/BingoDemo.js';
+import { registerPongDemo } from '../../demos/PongDemo.js';
+import { registerMobaHeroData } from '../../demos/moba/MobaHeroData.js';
+import { registerMobaShop } from '../../demos/moba/MobaShop.js';
+import { registerMobaAudio } from '../../demos/moba/MobaAudio.js';
+import { registerMobaEntities } from '../../demos/moba/MobaEntities.js';
+import { registerMobaCombat } from '../../demos/moba/MobaCombat.js';
+import { registerMobaRenderer } from '../../demos/moba/MobaRenderer.js';
+import { registerMobaGame } from '../../demos/moba/MobaGame.js';
 
 export class EngineApp {
   constructor() {
@@ -2717,6 +2717,8 @@ void main() {
         const fps = (this.frameCount * 1000) / (timestamp - this.lastFpsUpdate);
         const fpsEl = document.getElementById('fps-counter');
         if (fpsEl) fpsEl.textContent = `${fps.toFixed(1)} FPS`;
+        const fpsStatusEl = document.getElementById('fps-counter-status');
+        if (fpsStatusEl) fpsStatusEl.textContent = `${fps.toFixed(1)} FPS`;
         this.frameCount = 0;
         this.lastFpsUpdate = timestamp;
       }

@@ -8,7 +8,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node build.js",
-    "lint": "find src api maps -name '*.js' -print0 | xargs -0 -n1 node --check && node --check main.js server.js build.js physics-worker.js network.config.js vite.config.js sw.js"
+    "lint": "find src demos api maps -name '*.js' -print0 | xargs -0 -n1 node --check && node --check main.js index.js server.js build.js physics-worker.js network.config.js vite.config.js sw.js"
   },
   "dependencies": {
     "ws": "^8.16.0"

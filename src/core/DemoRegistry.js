@@ -20,43 +20,43 @@ export const DEMO_SCENES = [
   },
   {
     value: 'slot_machine',
-    path: 'src/demos/SlotMachineDemo.js',
+    path: 'demos/SlotMachineDemo.js',
     name: 'Demo 03: 3D Casino Slot Machine & Particles',
     isDemoScene: true
   },
   {
     value: 'sliding_puzzle',
-    path: 'src/demos/SlidingPuzzleDemo.js',
+    path: 'demos/SlidingPuzzleDemo.js',
     name: 'Demo 04: Dynamic Sliding 3D Puzzle',
     isDemoScene: true
   },
   {
     value: 'plinko',
-    path: 'src/demos/PlinkoDemo.js',
+    path: 'demos/PlinkoDemo.js',
     name: 'Demo 05: 3D Plinko Cascade Showcase',
     isDemoScene: true
   },
   {
     value: 'roulette',
-    path: 'src/demos/RouletteDemo.js',
+    path: 'demos/RouletteDemo.js',
     name: 'Demo 06: 3D Physics-Engine Roulette Wheel',
     isDemoScene: true
   },
   {
     value: 'bingo',
-    path: 'src/demos/BingoDemo.js',
+    path: 'demos/BingoDemo.js',
     name: 'Demo 07: 3D Real-Physics Bingo & Diamond Drum',
     isDemoScene: true
   },
   {
     value: 'pong',
-    path: 'src/demos/PongDemo.js',
+    path: 'demos/PongDemo.js',
     name: 'Demo 08: Retro 3D Arcade Pong',
     isDemoScene: true
   },
   {
     value: 'moba',
-    path: 'src/demos/moba/MobaGame.js',
+    path: 'demos/moba/MobaGame.js',
     name: 'Demo 09: MOBA Forest of Hollow Blood',
     isDemoScene: true
   }

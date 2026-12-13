@@ -40,6 +40,7 @@ console.log('🚀 Starting Pure Web JS Engine Build Copy...');
 const rootFiles = [
   'index.html',
   'main.js',
+  'index.js',
   'physics-worker.js',
   'style.css',
   'vite.config.js',
@@ -52,6 +53,7 @@ const rootFiles = [
   'assets',
   'shaders',
   'src',
+  'demos',
   'maps',
   'api'
 ];

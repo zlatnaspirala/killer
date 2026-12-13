@@ -1,5 +1,32 @@
 import { normalizeDemoId } from "../core/DemoRegistry.js";
 
+export const VOICE_PROFILES = {
+  narrator: {
+    profileId: "profile_1",
+    name: "Fantasy Narrator",
+    voiceName: "System Default",
+    lang: "en-US",
+    pitch: 0.75,
+    rate: 0.90,
+    volume: 1.0,
+    introChime: true,
+    chimeType: "announcer_gong",
+    chimeDelayMs: 150
+  },
+  combatAnnouncer: {
+    profileId: "profile_2",
+    name: "Arena Combat",
+    voiceName: "System Default",
+    lang: "en-US",
+    pitch: 1.15,
+    rate: 1.15,
+    volume: 1.0,
+    introChime: false,
+    chimeType: "announcer_chime",
+    chimeDelayMs: 0
+  }
+};
+
 export class WebSpeechAnnouncer {
   constructor(game) {
     this.game = game;
