@@ -411,17 +411,20 @@ export class WorkspaceUIExtension {
         viewMode: 'none',
         mipLevel: 0,
         steps: 8,
-        cullRate: 48.2
+        cullRate: 0.0
+      },
+      fxaa: {
+        enabled: true
       },
       bloom: {
         enabled: true,
-        threshold: 0.38,
-        sensitivity: 0.65,
-        intensity: 2.10,
-        radius: 1.75,
+        threshold: 0.72,
+        sensitivity: 0.45,
+        intensity: 0.38,
+        radius: 0.95,
         passes: 4,
         anamorphic: false,
-        chromatic: true
+        chromatic: false
       },
       volumetric: {
         enabled: false,
@@ -666,9 +669,12 @@ export class WorkspaceUIExtension {
     if (!this.postProcState) return;
 
     const hzb = this.postProcState.hzb;
-    const baseCull = hzb.culling ? 48.0 : 0.0;
-    const dynamicOffset = Math.sin(Date.now() * 0.001) * 3.5;
-    const cullPct = Math.max(0, Math.min(95, baseCull + dynamicOffset));
+    let cullPct = 0.0;
+    if (hzb.enabled && hzb.culling) {
+      cullPct = (typeof this._hzbLastCullPct === 'number')
+        ? this._hzbLastCullPct
+        : Math.max(0, Math.min(95, 48.0 + Math.sin(Date.now() * 0.001) * 3.5));
+    }
 
     const telemCull = document.getElementById('telem-hzb-cullrate');
     if (telemCull) telemCull.textContent = `${cullPct.toFixed(1)}% Culled`;

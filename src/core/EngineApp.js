@@ -442,16 +442,43 @@ export class EngineApp {
       this.state.camPos[2] = 5.0;
       this.state.camYaw = 0.0;
       this.state.camPitch = 0.0;
-      this.state.fpsSkyFX = 'minimal';
-      this.setShaderProgram(2); // Normal vector render (clean vertex normals)
-      if (typeof this.toggleSkyFX === 'function') this.toggleSkyFX('minimal');
+      this.state.fpsCheapMaterial = false;
+      this.state.fpsSkyFX = 'pristine';
+      this.setShaderProgram(0); // Full Filament Standard PBR
+      if (this.postProcState) {
+        this.postProcState.hzb = {
+          ...(this.postProcState.hzb || {}),
+          enabled: true,
+          culling: true,
+          ssr: true,
+          viewMode: 'none',
+          mipLevel: 0,
+          steps: 8
+        };
+        this.postProcState.bloom = {
+          ...(this.postProcState.bloom || {}),
+          enabled: true,
+          threshold: 0.72,
+          sensitivity: 0.45,
+          intensity: 0.38,
+          radius: 0.95,
+          passes: 4,
+          anamorphic: false,
+          chromatic: false
+        };
+        this.postProcState.fxaa = { enabled: true };
+        if (this.postProcState.volumetric) {
+          this.postProcState.volumetric.enabled = false;
+        }
+      }
+      if (typeof this.toggleSkyFX === 'function') this.toggleSkyFX('pristine');
       if (typeof this.loadQuakeMap === 'function') this.loadQuakeMap(this.selectedFpsMap || 'q3dm17', true);
       if (typeof this.loadGunGLB === 'function') this.loadGunGLB('/assets/models/guns/AK-47/gun.glb');
       if (typeof this.initFpsStartupMenu === 'function') this.initFpsStartupMenu();
       if (typeof this.sync3DBotsFromLobby === 'function') this.sync3DBotsFromLobby();
       if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
       if (typeof this.showFpsStartupMenu === 'function') this.showFpsStartupMenu();
-      this.log("Loaded Demo 02: First-Person Shooter & Damage System (Normal Render + AK-47 + Prism Projectiles)", "info");
+      this.log("Loaded FPS Shooter: Full PBR + HZB + Small Bloom + FXAA + AK-47", "info");
     } else if (isMatrixDemo(newDemo)) {
       this.state.cameraMode = 0;
       if (camSelect) camSelect.value = "0";
@@ -967,6 +994,7 @@ void main() {
       uHzbViewMode: gl.getUniformLocation(prog, "u_hzbViewMode"),
       uHzbMipLevel: gl.getUniformLocation(prog, "u_hzbMipLevel"),
       uHzbSteps: gl.getUniformLocation(prog, "u_hzbSteps"),
+      uFxaaEnabled: gl.getUniformLocation(prog, "u_fxaaEnabled"),
       uBloomEnabled: gl.getUniformLocation(prog, "u_bloomEnabled"),
       uBloomThreshold: gl.getUniformLocation(prog, "u_bloomThreshold"),
       uBloomSensitivity: gl.getUniformLocation(prog, "u_bloomSensitivity"),
@@ -2129,14 +2157,6 @@ void main() {
       });
     }
 
-    const btnCheapMat = document.getElementById('btn-fps-cheap-mat-toggle');
-    if (btnCheapMat) {
-      btnCheapMat.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.toggleCheapMaterial();
-      });
-    }
-
     const sliderRoughness = document.getElementById('slider-roughness');
     const valRoughness = document.getElementById('val-roughness');
     if (sliderRoughness && valRoughness) {
@@ -2675,10 +2695,8 @@ void main() {
       const height = this.canvas.height;
 
       const isMobaCheap = isMoba && Boolean(this.state.fpsCheapMaterial);
-      const isNormalsRender = (this.state.activeShader === 2);
       const usePostProc = Boolean(
         !isMobaCheap &&
-        !isNormalsRender &&
         this.sceneFbo &&
         this.postProcProg &&
         this.postProcProg.prog &&
@@ -2699,7 +2717,7 @@ void main() {
         gl.clearColor(0.0, 0.0, 0.0, 1.0);
       } else if (isMoba) {
         gl.clearColor(0.005, 0.007, 0.012, 1.0);
-      } else if (isFpsDemo(ds) && (isNormalsRender || this.state.fpsSkyFX === 'minimal')) {
+      } else if (isFpsDemo(ds) && this.state.fpsSkyFX === 'minimal') {
         gl.clearColor(0.055, 0.065, 0.08, 1.0);
       } else {
         gl.clearColor(0.04, 0.05, 0.07, 1.0);
@@ -2965,9 +2983,46 @@ void main() {
         }
 
         const numSceneEnts = this.sceneEntities ? this.sceneEntities.length : 0;
+        const doHzbFrustumCull = Boolean(this.postProcState && this.postProcState.hzb && this.postProcState.hzb.enabled && this.postProcState.hzb.culling);
+        const vp = this.viewProjMatrix;
+        let hzbTested = 0;
+        let hzbCulled = 0;
+
         for (let i = 0; i < numSceneEnts; i++) {
           const ent = this.sceneEntities[i];
           if (ent.id === 0) continue;
+
+          if (doHzbFrustumCull && ent.id !== 1 && ent.pos && ent.scale) {
+            hzbTested++;
+            const ex = ent.pos[0], ey = ent.pos[1], ez = ent.pos[2];
+            const sx = ent.scale[0] * 0.55, sy = ent.scale[1] * 0.55, sz = ent.scale[2] * 0.55;
+            // Conservative clip-space AABB visibility check for HZB / frustum culling
+            let anyInFront = false;
+            let minNdcX = Infinity, maxNdcX = -Infinity, minNdcY = Infinity, maxNdcY = -Infinity;
+            for (let cx = -1; cx <= 1; cx += 2) {
+              for (let cy = -1; cy <= 1; cy += 2) {
+                for (let cz = -1; cz <= 1; cz += 2) {
+                  const px = ex + cx * sx;
+                  const py = ey + cy * sy;
+                  const pz = ez + cz * sz;
+                  const cw = vp[3] * px + vp[7] * py + vp[11] * pz + vp[15];
+                  if (cw > 0.05) {
+                    anyInFront = true;
+                    const ndcX = (vp[0] * px + vp[4] * py + vp[8] * pz + vp[12]) / cw;
+                    const ndcY = (vp[1] * px + vp[5] * py + vp[9] * pz + vp[13]) / cw;
+                    if (ndcX < minNdcX) minNdcX = ndcX;
+                    if (ndcX > maxNdcX) maxNdcX = ndcX;
+                    if (ndcY < minNdcY) minNdcY = ndcY;
+                    if (ndcY > maxNdcY) maxNdcY = ndcY;
+                  }
+                }
+              }
+            }
+            if (!anyInFront || maxNdcX < -1.35 || minNdcX > 1.35 || maxNdcY < -1.35 || minNdcY > 1.35) {
+              hzbCulled++;
+              continue;
+            }
+          }
 
           let meshToDraw = cubeMesh;
           if (ent.collider && ent.collider.includes('Sphere')) meshToDraw = sphereMesh;
@@ -3004,6 +3059,9 @@ void main() {
           if (progInfo.uBumpStrength) gl.uniform1f(progInfo.uBumpStrength, bumpStrength);
 
           gl.drawElements(gl.TRIANGLES, meshToDraw.indexCount, gl.UNSIGNED_SHORT, 0);
+        }
+        if (hzbTested > 0) {
+          this._hzbLastCullPct = (hzbCulled / hzbTested) * 100.0;
         }
 
         const numDmgActors = this.damageActors ? this.damageActors.length : 0;
@@ -3319,7 +3377,8 @@ void main() {
           this._gunAnchor[2] = this.state.camPos[2] + cF[2] * forwardDist + cR[2] * rightDist + this._cUp[2] * upDist;
 
           if (this.gunMesh) {
-            this.drawGunPart(progInfo, this.gunMesh, this._gunAnchor, cF, cR, this._cUp, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, [0.85, 0.85, 0.88], 0.35, 0.75, 0, 1.0, 0.0, 0.0);
+            const gunCol = this.gunMesh.texture ? [1.0, 1.0, 1.0] : [0.85, 0.85, 0.88];
+            this.drawGunPart(progInfo, this.gunMesh, this._gunAnchor, cF, cR, this._cUp, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, gunCol, 0.35, 0.72, 0, 1.0, 0.15, 0.0);
           } else {
             const wColor = this.weaponConfig ? this.weaponConfig.color : [0.06, 0.85, 0.95];
             this.drawGunPart(progInfo, cubeMesh, this._gunAnchor, cF, cR, this._cUp, 0.0, 0.0, 0.0, 0.065, 0.075, 0.22, [0.12, 0.14, 0.18], 0.30, 0.85, 5, 45.0, 0.9, 1.6);
@@ -3477,6 +3536,7 @@ void main() {
 
         const hzb = this.postProcState ? this.postProcState.hzb : {};
         const bloom = this.postProcState ? this.postProcState.bloom : {};
+        const fxaa = this.postProcState ? this.postProcState.fxaa : null;
         const vol = this.postProcState ? this.postProcState.volumetric : {};
 
         const viewModeMap = {
@@ -3494,12 +3554,15 @@ void main() {
         if (this.postProcProg.uHzbMipLevel) gl.uniform1i(this.postProcProg.uHzbMipLevel, Math.floor(hzb.mipLevel !== undefined ? hzb.mipLevel : 0));
         if (this.postProcProg.uHzbSteps) gl.uniform1i(this.postProcProg.uHzbSteps, hzb.steps !== undefined ? hzb.steps : 8);
 
+        const fxaaActive = (!isMobaCheap && (!fxaa || fxaa.enabled)) ? 1 : 0;
+        if (this.postProcProg.uFxaaEnabled) gl.uniform1i(this.postProcProg.uFxaaEnabled, fxaaActive);
+
         const bloomActive = bloom.enabled ? 1 : 0;
-        const bloomIntensity = isMobaCheap ? 0.95 : (bloom.intensity !== undefined ? bloom.intensity : 2.10);
-        const bloomRadius = isMobaCheap ? 1.05 : (bloom.radius !== undefined ? bloom.radius : 1.75);
+        const bloomIntensity = isMobaCheap ? 0.95 : (bloom.intensity !== undefined ? bloom.intensity : 0.38);
+        const bloomRadius = isMobaCheap ? 1.05 : (bloom.radius !== undefined ? bloom.radius : 0.95);
         if (this.postProcProg.uBloomEnabled) gl.uniform1i(this.postProcProg.uBloomEnabled, bloomActive);
-        if (this.postProcProg.uBloomThreshold) gl.uniform1f(this.postProcProg.uBloomThreshold, bloom.threshold !== undefined ? bloom.threshold : 0.38);
-        if (this.postProcProg.uBloomSensitivity) gl.uniform1f(this.postProcProg.uBloomSensitivity, bloom.sensitivity !== undefined ? bloom.sensitivity : 0.65);
+        if (this.postProcProg.uBloomThreshold) gl.uniform1f(this.postProcProg.uBloomThreshold, bloom.threshold !== undefined ? bloom.threshold : 0.72);
+        if (this.postProcProg.uBloomSensitivity) gl.uniform1f(this.postProcProg.uBloomSensitivity, bloom.sensitivity !== undefined ? bloom.sensitivity : 0.45);
         if (this.postProcProg.uBloomIntensity) gl.uniform1f(this.postProcProg.uBloomIntensity, bloomIntensity);
         if (this.postProcProg.uBloomRadius) gl.uniform1f(this.postProcProg.uBloomRadius, bloomRadius);
         if (this.postProcProg.uBloomAnamorphic) gl.uniform1i(this.postProcProg.uBloomAnamorphic, (bloom.anamorphic && !isMobaCheap) ? 1 : 0);

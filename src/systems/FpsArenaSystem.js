@@ -2501,38 +2501,20 @@ export class FpsArenaExtension {
       });
     }
 
-    // Render & Material Profile Select
-    const matProfileSelect = document.getElementById('fps-material-profile-select');
-    if (matProfileSelect) {
-      matProfileSelect.value = this.state.activeShader === 2 ? 'normals' : (this.state.fpsCheapMaterial ? 'cheap' : 'filament_pbr');
-      matProfileSelect.addEventListener('change', (e) => {
-        const val = e.target.value;
-        if (val === 'normals') this.setShaderProgram(2);
-        else if (val === 'cheap') this.setShaderProgram(4);
-        else this.setShaderProgram(0);
-      });
-    }
-
     // Sky Backdrop Select
     const skyFxSelect = document.getElementById('fps-sky-fx-select');
     if (skyFxSelect) {
-      skyFxSelect.value = this.state.fpsSkyFX || 'minimal';
+      skyFxSelect.value = this.state.fpsSkyFX || 'pristine';
       skyFxSelect.addEventListener('change', (e) => {
         this.toggleSkyFX(e.target.value);
       });
     }
 
-    // Top HUD Quick Sky FX & Render Mode Toggle Buttons
+    // Top HUD Quick Sky FX Toggle Button
     const btnSkyToggle = document.getElementById('btn-fps-sky-fx-toggle');
     if (btnSkyToggle) {
       btnSkyToggle.addEventListener('click', () => {
         this.toggleSkyFX();
-      });
-    }
-    const btnHubRender = document.getElementById('btn-fps-hub-render');
-    if (btnHubRender) {
-      btnHubRender.addEventListener('click', () => {
-        this.toggleCheapMaterial();
       });
     }
 
@@ -2746,44 +2728,9 @@ export class FpsArenaExtension {
   }
 
   updateShaderUI() {
-    const btnCheap = document.getElementById('btn-fps-cheap-mat-toggle');
-    const btnHubRender = document.getElementById('btn-fps-hub-render');
-    if (btnCheap) {
-      if (this.state.activeShader === 2) {
-        btnCheap.textContent = "📐 Render: Normal";
-        btnCheap.style.background = "rgba(56, 189, 248, 0.22)";
-        btnCheap.style.borderColor = "#38bdf8";
-        btnCheap.style.color = "#38bdf8";
-      } else if (this.state.activeShader === 4) {
-        btnCheap.textContent = "⚡ Render: Cheap";
-        btnCheap.style.background = "rgba(16, 185, 129, 0.25)";
-        btnCheap.style.borderColor = "#10b981";
-        btnCheap.style.color = "#34d399";
-      } else if (this.state.activeShader === 0) {
-        btnCheap.textContent = "✨ Render: PBR";
-        btnCheap.style.background = "rgba(147, 51, 234, 0.25)";
-        btnCheap.style.borderColor = "#a855f7";
-        btnCheap.style.color = "#c084fc";
-      } else {
-        const names = ["Filament PBR", "Wireframe HUD", "Normal Render", "Hologram FX", "Cheap Mat"];
-        btnCheap.textContent = `🎨 ${names[this.state.activeShader] || 'Shader Active'}`;
-        btnCheap.style.background = "rgba(56, 189, 248, 0.25)";
-        btnCheap.style.borderColor = "#38bdf8";
-        btnCheap.style.color = "#38bdf8";
-      }
-    }
-    if (btnHubRender) {
-      btnHubRender.textContent = this.state.activeShader === 2 ? "📐 Normal" : (this.state.activeShader === 4 ? "⚡ Cheap" : "✨ PBR");
-    }
-
     const shaderSelect = document.getElementById('shader-select');
     if (shaderSelect && shaderSelect.value !== String(this.state.activeShader)) {
       shaderSelect.value = String(this.state.activeShader);
-    }
-
-    const matProfileSelect = document.getElementById('fps-material-profile-select');
-    if (matProfileSelect) {
-      matProfileSelect.value = this.state.activeShader === 2 ? 'normals' : (this.state.activeShader === 4 ? 'cheap' : 'filament_pbr');
     }
   }
 
@@ -2905,8 +2852,22 @@ export class FpsArenaExtension {
     if (progInfo.uClearCoat) gl.uniform1f(progInfo.uClearCoat, wClearCoat);
     if (progInfo.uBumpStrength) gl.uniform1f(progInfo.uBumpStrength, wBump);
 
+    const activeTex = mesh && mesh.texture ? mesh.texture : null;
+    if (activeTex && progInfo.uAlbedoMap && progInfo.uUseTexMaps) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, activeTex);
+      gl.uniform1i(progInfo.uAlbedoMap, 2);
+      gl.uniform1i(progInfo.uUseTexMaps, 1);
+    }
+
     const idxType = mesh.indexType || gl.UNSIGNED_SHORT;
     gl.drawElements(gl.TRIANGLES, mesh.indexCount, idxType, 0);
+
+    if (activeTex && progInfo.uUseTexMaps) {
+      gl.uniform1i(progInfo.uUseTexMaps, 0);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
   }
 
   drawBotMeshPart(progInfo, mesh, charPos, charYaw, offsetX, offsetY, offsetZ, sizeX, sizeY, sizeZ, color, rough = 0.25, metal = 0.85, pMatType = 0, pClearCoat = 0.15, charPitch = 0) {

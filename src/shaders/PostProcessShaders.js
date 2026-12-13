@@ -1,4 +1,4 @@
-/** Fullscreen Post-Processing (Kawase Bloom + Volumetric God Rays + Tonemapping) Shaders */
+/** Fullscreen Post-Processing (HZB Depth Pyramid + FXAA + Bloom + Volumetric God Rays + Tonemapping) Shaders */
 
 // Post-Processing Quad Vertex Shader (Clip-space Fullscreen Quad)
 export const VS_QUAD = `#version 300 es
@@ -10,7 +10,7 @@ void main() {
 }
 `;
 
-// Post-Processing Master Fragment Shader (HZB Depth Pyramid Visualizers, HDR Bloom, & Crepuscular Volumetric God Rays)
+// Post-Processing Master Fragment Shader (HZB Depth Pyramid & Contact Occlusion, FXAA, HDR Small Bloom, & Tonemapping)
 export const FS_POSTPROCESS = `#version 300 es
 precision highp float;
 
@@ -28,6 +28,9 @@ uniform int u_hzbEnabled;
 uniform int u_hzbViewMode; // 0=none, 1=depth-mips, 2=linear-depth, 3=occlusion-boxes, 4=hiz-raymarch, 5=split-view
 uniform int u_hzbMipLevel; // 0..4
 uniform int u_hzbSteps;
+
+// FXAA uniform
+uniform int u_fxaaEnabled;
 
 // Bloom uniforms
 uniform int u_bloomEnabled;
@@ -68,16 +71,108 @@ vec3 turboColormap(float x) {
     ), 0.0, 1.0);
 }
 
-// Convert non-linear depth buffer value to linear view depth (near=0.2, far=150.0)
+// Convert non-linear depth buffer value to linear view depth (near=0.1, far=150.0)
 float linearizeDepth(float depth) {
-    float near = 0.2;
+    float near = 0.1;
     float far = 150.0;
     float z_ndc = depth * 2.0 - 1.0;
     return (2.0 * near * far) / (far + near - z_ndc * (far - near));
 }
 
+float rgbLuma(vec3 c) {
+    return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+// Fast Approximate Anti-Aliasing (FXAA 3.11 Edge-Directed Smoothing)
+vec3 applyFXAA(sampler2D tex, vec2 uv, vec2 res) {
+    vec2 texel = 1.0 / max(res, vec2(1.0));
+    vec3 rgbM  = texture(tex, uv).rgb;
+    vec3 rgbN  = texture(tex, uv + vec2(0.0, -texel.y)).rgb;
+    vec3 rgbS  = texture(tex, uv + vec2(0.0,  texel.y)).rgb;
+    vec3 rgbE  = texture(tex, uv + vec2( texel.x, 0.0)).rgb;
+    vec3 rgbW  = texture(tex, uv + vec2(-texel.x, 0.0)).rgb;
+
+    float lumaM = rgbLuma(rgbM);
+    float lumaN = rgbLuma(rgbN);
+    float lumaS = rgbLuma(rgbS);
+    float lumaE = rgbLuma(rgbE);
+    float lumaW = rgbLuma(rgbW);
+
+    float lumaMin = min(lumaM, min(min(lumaN, lumaS), min(lumaE, lumaW)));
+    float lumaMax = max(lumaM, max(max(lumaN, lumaS), max(lumaE, lumaW)));
+    float lumaRange = lumaMax - lumaMin;
+
+    // Skip flat surfaces for razor-sharp textures
+    if (lumaRange < max(0.0312, lumaMax * 0.125)) {
+        return rgbM;
+    }
+
+    float lumaNW = rgbLuma(texture(tex, uv + vec2(-texel.x, -texel.y)).rgb);
+    float lumaNE = rgbLuma(texture(tex, uv + vec2( texel.x, -texel.y)).rgb);
+    float lumaSW = rgbLuma(texture(tex, uv + vec2(-texel.x,  texel.y)).rgb);
+    float lumaSE = rgbLuma(texture(tex, uv + vec2( texel.x,  texel.y)).rgb);
+
+    float lumaNS = lumaN + lumaS;
+    float lumaWE = lumaW + lumaE;
+    float lumaNWSW = lumaNW + lumaSW;
+    float lumaNESE = lumaNE + lumaSE;
+    float lumaNWNE = lumaNW + lumaNE;
+    float lumaSWSE = lumaSW + lumaSE;
+
+    float edgeHorz = abs(-2.0 * lumaW + lumaNWSW) + abs(-2.0 * lumaM + lumaNS) * 2.0 + abs(-2.0 * lumaE + lumaNESE);
+    float edgeVert = abs(-2.0 * lumaN + lumaNWNE) + abs(-2.0 * lumaM + lumaWE) * 2.0 + abs(-2.0 * lumaS + lumaSWSE);
+    bool isHorizontal = (edgeHorz >= edgeVert);
+
+    float stepLength = isHorizontal ? texel.y : texel.x;
+    float luma1 = isHorizontal ? lumaN : lumaW;
+    float luma2 = isHorizontal ? lumaS : lumaE;
+    float gradient1 = luma1 - lumaM;
+    float gradient2 = luma2 - lumaM;
+
+    bool is1Steepest = abs(gradient1) >= abs(gradient2);
+    float gradientScaled = 0.25 * max(abs(gradient1), abs(gradient2));
+
+    if (is1Steepest) {
+        stepLength = -stepLength;
+    }
+
+    vec2 currentUv = uv;
+    if (isHorizontal) {
+        currentUv.y += stepLength * 0.5;
+    } else {
+        currentUv.x += stepLength * 0.5;
+    }
+
+    vec2 offset = isHorizontal ? vec2(texel.x, 0.0) : vec2(0.0, texel.y);
+    float lumaLocalAverage = 0.5 * ((is1Steepest ? luma1 : luma2) + lumaM);
+
+    // Dual-tap tangent edge search
+    float lumaEnd1 = rgbLuma(texture(tex, currentUv - offset * 1.5).rgb) - lumaLocalAverage;
+    float lumaEnd2 = rgbLuma(texture(tex, currentUv + offset * 1.5).rgb) - lumaLocalAverage;
+
+    // Subpixel edge blend factor
+    float lumaAvgCross = (lumaNS + lumaWE) * 0.25;
+    float subpixA = clamp(abs(lumaAvgCross - lumaM) / max(lumaRange, 0.0001), 0.0, 1.0);
+    float subpixB = (-2.0 * subpixA + 3.0) * subpixA * subpixA;
+    float subpixOffset = subpixB * subpixB * 0.75;
+
+    float edgeSign1 = (lumaEnd1 < 0.0) != ((lumaM - lumaLocalAverage) < 0.0) ? 1.0 : 0.0;
+    float edgeSign2 = (lumaEnd2 < 0.0) != ((lumaM - lumaLocalAverage) < 0.0) ? 1.0 : 0.0;
+    float finalOffset = max(subpixOffset, max(edgeSign1, edgeSign2) * 0.45);
+
+    vec2 aaUv = uv;
+    if (isHorizontal) {
+        aaUv.y += stepLength * finalOffset;
+    } else {
+        aaUv.x += stepLength * finalOffset;
+    }
+
+    vec3 rgbAA = texture(tex, aaUv).rgb;
+    vec3 rgbBlur = (rgbN + rgbS + rgbE + rgbW + rgbM * 2.0) / 6.0;
+    return mix(rgbAA, rgbBlur, subpixOffset * 0.35);
+}
+
 // High-Fidelity Color-Preserving Filmic Tonemapping
-// Prevents glowing neon symbols, particles, and colored lasers from blowing out into chalky white/gray
 float evalAcesLuma(float x) {
     const float a = 2.51;
     const float b = 0.03;
@@ -92,13 +187,9 @@ vec3 tonemapVivid(vec3 x) {
     if (luma <= 0.0001) return vec3(0.0);
     float mappedLuma = evalAcesLuma(luma);
 
-    // Saturated chrominance vector (strictly preserves red, green, blue purity)
     vec3 chrom = x / luma;
     vec3 pureColor = chrom * mappedLuma;
-
-    // Per-channel standard curve for soft dynamic compression
     vec3 perChannel = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
-    // 85% color purity retention keeps vivid primary & secondary color tones intact
     return clamp(mix(pureColor, perChannel, 0.15), 0.0, 1.0);
 }
 
@@ -113,18 +204,20 @@ vec3 acesTonemap(vec3 x) {
 
 void main() {
     vec2 uv = v_uv;
-    vec3 sceneCol = texture(u_sceneColor, uv).rgb;
+    vec3 sceneCol = (u_fxaaEnabled == 1)
+        ? applyFXAA(u_sceneColor, uv, u_resolution)
+        : texture(u_sceneColor, uv).rgb;
 
-    // 1. HZB Mip Downsample Emulation & Visualizers (only executed when an HZB debug view mode is active)
+    float rawDepth = texture(u_sceneDepth, uv).r;
+    float linDepth = linearizeDepth(rawDepth);
+
+    // 1. HZB Mip Downsample Emulation & Visualizers (debug view modes)
     if (u_hzbViewMode > 0) {
-        float rawDepth = texture(u_sceneDepth, uv).r;
-        float linDepth = linearizeDepth(rawDepth);
         float normDepth = clamp(linDepth / 45.0, 0.0, 1.0);
 
         float mipDiv = pow(2.0, float(u_hzbMipLevel));
         vec2 mipGrid = floor(uv * (u_resolution / mipDiv)) / (u_resolution / mipDiv);
         
-        // Conservative Max-Depth Gather across 2x2 footprint
         vec2 texel = 1.0 / u_resolution;
         float d0 = texture(u_sceneDepth, mipGrid).r;
         float d1 = texture(u_sceneDepth, mipGrid + vec2(texel.x * mipDiv, 0.0)).r;
@@ -134,25 +227,18 @@ void main() {
         float hzbLin = linearizeDepth(hzbDepth);
         float hzbNorm = clamp(hzbLin / 45.0, 0.0, 1.0);
 
-        // Check if view mode is an HZB debug mode
         if (u_hzbViewMode == 1) {
-            // Mode 1: HZB Depth Pyramid False-Color Mip Heatmap
             vec3 heat = turboColormap(hzbNorm);
-            
-            // Overlay mip tile grid borders to clearly show pyramid resolution
             vec2 gridFract = fract(uv * (u_resolution / mipDiv));
             float border = (gridFract.x < 0.05 || gridFract.y < 0.05) ? 0.4 : 0.0;
             heat = mix(heat, vec3(0.0, 0.95, 1.0), border);
-
             fragColor = vec4(heat, 1.0);
             return;
         } else if (u_hzbViewMode == 2) {
-            // Mode 2: Linear Depth Buffer (Near/Far Contrast)
             float contrastDepth = pow(1.0 - normDepth, 1.8);
             fragColor = vec4(vec3(contrastDepth), 1.0);
             return;
         } else if (u_hzbViewMode == 3) {
-            // Mode 3: Early-Z Occlusion Culling Bounding Volumes (Green=Passed, Red=Culled)
             vec3 base = sceneCol * 0.45;
             float depthDiff = abs(rawDepth - hzbDepth);
             vec3 cullHighlight = (depthDiff > 0.001) ? vec3(1.0, 0.15, 0.15) : vec3(0.1, 0.95, 0.35);
@@ -160,14 +246,12 @@ void main() {
             fragColor = vec4(mix(base, cullHighlight, 0.65 + 0.35 * pulse), 1.0);
             return;
         } else if (u_hzbViewMode == 4) {
-            // Mode 4: Hi-Z SSR Raymarching Heatmap (Sample Density)
             float raySteps = float(u_hzbSteps);
             float sampleDensity = fract(hzbNorm * raySteps * 2.0);
             vec3 rayColor = turboColormap(sampleDensity);
             fragColor = vec4(rayColor, 1.0);
             return;
         } else if (u_hzbViewMode == 5) {
-            // Mode 5: Split Screen (Scene Left / HZB Depth Right)
             if (uv.x > 0.5) {
                 float splitX = (uv.x - 0.5) * 2.0;
                 vec3 heat = turboColormap(hzbNorm);
@@ -177,7 +261,6 @@ void main() {
                 fragColor = vec4(heat, 1.0);
                 return;
             } else if (abs(uv.x - 0.5) < 0.003) {
-                // White divider line
                 fragColor = vec4(1.0, 1.0, 1.0, 1.0);
                 return;
             }
@@ -186,12 +269,33 @@ void main() {
 
     vec3 finalColor = sceneCol;
 
-    // 2. HDR Multi-Scale Bloom & Glare Pass
+    // 1b. Hierarchical Z-Buffer (HZB) Screen-Space Depth Contact Occlusion
+    if (u_hzbEnabled == 1 && rawDepth < 0.9992) {
+        vec2 texel = 1.0 / max(u_resolution, vec2(1.0));
+        vec2 aoDirs[8] = vec2[](
+            vec2( 1.5,  0.0), vec2(-1.5,  0.0), vec2( 0.0,  1.5), vec2( 0.0, -1.5),
+            vec2( 3.5,  3.5), vec2(-3.5,  3.5), vec2( 3.5, -3.5), vec2(-3.5, -3.5)
+        );
+        float occ = 0.0;
+        float radiusScale = clamp(10.0 / max(linDepth, 0.6), 0.35, 2.2);
+        for (int i = 0; i < 8; i++) {
+            vec2 sampleUv = clamp(uv + aoDirs[i] * texel * radiusScale, vec2(0.001), vec2(0.999));
+            float sLin = linearizeDepth(texture(u_sceneDepth, sampleUv).r);
+            float diff = linDepth - sLin;
+            // Occlude only from nearby geometry (crevices, corners, floor contact), ignore large depth jumps
+            if (diff > 0.03 && diff < 1.35) {
+                occ += (1.0 - smoothstep(0.25, 1.35, diff));
+            }
+        }
+        float hzbAo = clamp(1.0 - (occ / 8.0) * 0.42, 0.72, 1.0);
+        finalColor *= hzbAo;
+    }
+
+    // 2. HDR Multi-Scale Small Bloom & Glare Pass
     if (u_bloomEnabled == 1) {
         vec3 bloomAccum = vec3(0.0);
-        float spread = u_bloomRadius * 0.0035;
+        float spread = u_bloomRadius * 0.0032;
         
-        // Multi-tap Kawase Blur Kernel
         const int SAMPLES = 8;
         vec2 offsets[8] = vec2[](
             vec2(-1.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 1.0), vec2(1.0, 1.0),
@@ -199,10 +303,9 @@ void main() {
         );
 
         for (int i = 0; i < SAMPLES; i++) {
-            vec2 sampleUv = uv + offsets[i] * spread;
+            vec2 sampleUv = clamp(uv + offsets[i] * spread, vec2(0.0), vec2(1.0));
             vec3 sCol = texture(u_sceneColor, sampleUv).rgb;
             
-            // Soft-knee thresholding with configurable sensitivity
             float luma = dot(sCol, vec3(0.2126, 0.7152, 0.0722));
             float softKnee = clamp(luma - u_bloomThreshold, 0.0, max(u_bloomSensitivity * 2.0, 0.01));
             if (luma > u_bloomThreshold) {
@@ -211,11 +314,10 @@ void main() {
         }
         bloomAccum /= float(SAMPLES);
 
-        // Anamorphic horizontal streak
         if (u_bloomAnamorphic == 1) {
             vec3 streak = vec3(0.0);
             for (float x = -6.0; x <= 6.0; x += 1.0) {
-                vec2 sUv = uv + vec2(x * spread * 2.5, 0.0);
+                vec2 sUv = clamp(uv + vec2(x * spread * 2.5, 0.0), vec2(0.0), vec2(1.0));
                 vec3 c = texture(u_sceneColor, sUv).rgb;
                 float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
                 if (l > u_bloomThreshold) streak += c * (l - u_bloomThreshold);
@@ -223,10 +325,9 @@ void main() {
             bloomAccum += (streak / 13.0) * 1.5;
         }
 
-        // Chromatic dispersion (balanced optical fringe without destroying green channel)
         if (u_bloomChromatic == 1) {
-            vec3 cR = texture(u_sceneColor, uv + vec2(spread * 1.2, 0.0)).rgb;
-            vec3 cB = texture(u_sceneColor, uv - vec2(spread * 1.2, 0.0)).rgb;
+            vec3 cR = texture(u_sceneColor, clamp(uv + vec2(spread * 1.2, 0.0), vec2(0.0), vec2(1.0))).rgb;
+            vec3 cB = texture(u_sceneColor, clamp(uv - vec2(spread * 1.2, 0.0), vec2(0.0), vec2(1.0))).rgb;
             float lR = dot(cR, vec3(0.2126, 0.7152, 0.0722));
             float lB = dot(cB, vec3(0.2126, 0.7152, 0.0722));
             if (lR > u_bloomThreshold) bloomAccum.r += cR.r * 0.12;
@@ -245,10 +346,7 @@ void main() {
         float distToSun = length(deltaUV);
         
         int marchSteps = clamp(u_volumetricSamples, 16, 64);
-        
-        // Ray direction towards light source
         vec2 rayDir = normalize(deltaUV + vec2(0.0001));
-        // Clamp step size to avoid infinite intensity spikes when near sun or massive jumps when far
         float stepLength = min(distToSun, 0.75) / float(marchSteps);
         vec2 stepUV = rayDir * stepLength * u_volumetricDensity;
         
@@ -263,27 +361,22 @@ void main() {
 
             vec3 sampleScene = texture(u_sceneColor, curUV).rgb;
             float sampleDepth = texture(u_sceneDepth, curUV).r;
-            
-            // Sky background (depth ~ 1.0) passes light fully; scene geometry occludes light unless emissive/bright
             float occluder = (sampleDepth > 0.999) ? 1.0 : (dot(sampleScene, vec3(0.2126, 0.7152, 0.0722)) > u_bloomThreshold ? 0.35 : 0.02);
             
             accumulatedRay += occluder * illuminationDecay;
             illuminationDecay *= u_volumetricDecay;
         }
 
-        // Normalize accumulator so step count doesn't scale brightness exponentially
         accumulatedRay = (accumulatedRay / float(marchSteps)) * u_volumetricWeight * 2.5 * visibility;
-        
-        // Smooth distance falloff from light source center
         float sunRadialGlow = exp(-distToSun * 2.2) * 0.4 * visibility;
-        
         vec3 godRays = u_volumetricColor * (accumulatedRay + sunRadialGlow);
         finalColor += godRays;
     }
 
-    // 4. Color-Preserving Filmic Tonemapping (Zero white-out desaturation)
+    // 4. Color-Preserving Filmic Tonemapping
     finalColor = tonemapVivid(finalColor);
 
     fragColor = vec4(finalColor, 1.0);
 }
 `;
+
