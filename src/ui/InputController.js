@@ -5,9 +5,7 @@ import {
   isRouletteDemo,
   isPlinkoDemo,
   isPongDemo,
-  isBingoDemo,
   isSlidingPuzzleDemo,
-  isSlotMachineDemo,
   isFpsDemo
 } from "../core/DemoRegistry.js";
 
@@ -47,7 +45,7 @@ export class InputControllerExtension {
 
       const ds = this.state.demoScene || '';
       const isRoulette = isRouletteDemo(ds) || (this.rouletteState && this.rouletteState.active);
-      const isTableGame = isRoulette || isPlinkoDemo(ds) || isMobaDemo(ds) || isPongDemo(ds) || isBingoDemo(ds) || isSlidingPuzzleDemo(ds) || isSlotMachineDemo(ds);
+      const isTableGame = isRoulette || isPlinkoDemo(ds) || isMobaDemo(ds) || isPongDemo(ds) || isSlidingPuzzleDemo(ds);
 
       if (isRoulette) {
         // Deep zoom for Roulette wheel & ball inspection down to 0.20m; strictly remain in orbit mode
@@ -346,19 +344,17 @@ export class InputControllerExtension {
       // Helper to check if currently in FPS Shooter mode or first-person view
       const checkIsFPS = () => {
         const ds = this.state.demoScene || '';
-        const isSlotMachine = isSlotMachineDemo(ds);
         const isSlidingPuzzle = isSlidingPuzzleDemo(ds);
         const isPlinko = isPlinkoDemo(ds);
         const isRoulette = isRouletteDemo(ds) || (this.rouletteState && this.rouletteState.active);
-        const isBingo = isBingoDemo(ds);
         const isPong = isPongDemo(ds);
         const isMoba = isMobaDemo(ds);
-        return (this.state.cameraMode === 3 || this.state.cameraMode === 1 || isFpsDemo(ds)) && !isSlotMachine && !isSlidingPuzzle && !isPlinko && !isRoulette && !isBingo && !isPong && !isMoba;
+        return (this.state.cameraMode === 3 || this.state.cameraMode === 1 || isFpsDemo(ds)) && !isSlidingPuzzle && !isPlinko && !isRoulette && !isPong && !isMoba;
       };
 
       canvasContainer.addEventListener('touchstart', (e) => {
         // If touch occurred inside any overlay dialog, buttons, or scrollable panels, do NOT trigger camera orbit
-        if (e.target.closest && e.target.closest('.plinko-overlay-panel, .slot-machine-overlay-panel, .puzzle-overlay-panel, #fps-startup-overlay, .modal-overlay, .plinko-mobile-fab, button, input, select, textarea, #moba-shop-modal, #pong-mode-modal, .pong-modal-backdrop, .pong-modal-card, #joystick-left-container, #joystick-left-base, .joystick-container, .joystick-base, .mobile-action-pad, .btn-touch-action, .fps-floating-fire-btn')) {
+        if (e.target.closest && e.target.closest('.plinko-overlay-panel, .puzzle-overlay-panel, #fps-startup-overlay, .modal-overlay, .plinko-mobile-fab, button, input, select, textarea, #moba-shop-modal, #pong-mode-modal, .pong-modal-backdrop, .pong-modal-card, #joystick-left-container, #joystick-left-base, .joystick-container, .joystick-base, .mobile-action-pad, .btn-touch-action, .fps-floating-fire-btn')) {
           return;
         }
         e.preventDefault();
@@ -544,7 +540,7 @@ export class InputControllerExtension {
           // Two-Finger swipe translation (left-right and Z-depth panning) for Roulette
           const ds = this.state.demoScene || '';
           const isRoulette = isRouletteDemo(ds) || (this.rouletteState && this.rouletteState.active);
-          const isTableGame = isRoulette || isPlinkoDemo(ds) || isMobaDemo(ds) || isPongDemo(ds) || isBingoDemo(ds) || isSlidingPuzzleDemo(ds) || isSlotMachineDemo(ds);
+          const isTableGame = isRoulette || isPlinkoDemo(ds) || isMobaDemo(ds) || isPongDemo(ds) || isSlidingPuzzleDemo(ds);
 
           if (isRoulette) {
             if (this.pinchZoomState.lastCenterX !== undefined && this.pinchZoomState.lastCenterY !== undefined) {

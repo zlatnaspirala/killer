@@ -13,13 +13,10 @@ export default defineConfig(() => {
         input: {
           moba: path.resolve(__dirname, 'public/moba.html'),
           pong: path.resolve(__dirname, 'public/pong.html'),
-          bingo: path.resolve(__dirname, 'public/bingo.html'),
           roulette: path.resolve(__dirname, 'public/roulette.html'),
           plinko: path.resolve(__dirname, 'public/plinko.html'),
           sliding_puzzle: path.resolve(__dirname, 'public/sliding_puzzle.html'),
-          slot_machine: path.resolve(__dirname, 'public/slot_machine.html'),
           fps_shooter: path.resolve(__dirname, 'public/fps_shooter.html'),
-          glb_character: path.resolve(__dirname, 'public/glb_character.html'),
         },
       },
     },

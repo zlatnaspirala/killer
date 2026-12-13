@@ -3614,11 +3614,6 @@ export class RouletteDemoExtension {
       gl.enable(gl.CULL_FACE);
     }
   }
-
-  // =========================================================================
-  // DEMO 13: 3D REAL-PHYSICS BINGO & DIAMOND DRUM ENGINE
-  // =========================================================================
-
 }
 
 export function registerRouletteDemo(EngineApp) {

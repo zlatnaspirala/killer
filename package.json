@@ -10,13 +10,10 @@
     "build": "node build.js --demo=moba",
     "moba": "node build.js --demo=moba",
     "pong": "node build.js --demo=pong",
-    "bingo": "node build.js --demo=bingo",
     "roulette": "node build.js --demo=roulette",
     "plinko": "node build.js --demo=plinko",
     "sliding_puzzle": "node build.js --demo=sliding_puzzle",
-    "slot_machine": "node build.js --demo=slot_machine",
     "fps_shooter": "node build.js --demo=fps_shooter",
-    "glb_character": "node build.js --demo=glb_character",
     "lint": "find src demos api maps -name '*.js' -print0 | xargs -0 -n1 node --check && node --check main.js index.js server.js build.js physics-worker.js network.config.js vite.config.js sw.js"
   },
   "dependencies": {

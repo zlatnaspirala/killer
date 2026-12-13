@@ -4,11 +4,9 @@ import { MAP_DEFINITIONS, QUAKE_MAP_DEFINITIONS, ELEMENTAL_ITEMS_CATALOG } from 
 import { globalNetworkManager } from "../net/NetworkManager.js";
 import {
   normalizeDemoId,
-  isSlotMachineDemo,
   isSlidingPuzzleDemo,
   isPlinkoDemo,
   isRouletteDemo,
-  isBingoDemo,
   isFpsDemo,
   isMobaDemo
 } from "../core/DemoRegistry.js";
@@ -981,12 +979,10 @@ export class FpsArenaExtension {
 
   fireWeaponProjectile() {
     const ds = this.state.demoScene || '';
-    const isSlotMachine = isSlotMachineDemo(ds);
     const isSlidingPuzzle = isSlidingPuzzleDemo(ds);
     const isPlinko = isPlinkoDemo(ds);
     const isRoulette = isRouletteDemo(ds);
-    const isBingo = isBingoDemo(ds);
-    const isFPS = (this.state.cameraMode === 3 || isFpsDemo(ds)) && !isSlotMachine && !isSlidingPuzzle && !isPlinko && !isRoulette && !isBingo;
+    const isFPS = (this.state.cameraMode === 3 || isFpsDemo(ds)) && !isSlidingPuzzle && !isPlinko && !isRoulette;
     if (!isFPS) return;
 
     // Auto-activate match state so weapon shoots immediately

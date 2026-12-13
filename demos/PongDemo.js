@@ -76,10 +76,6 @@ export class PongDemoExtension {
 
   initPongDemo() {
     // Hide other HUDs and overlays
-    const bingoHUD = document.getElementById('bingo-banner');
-    if (bingoHUD) bingoHUD.style.display = 'none';
-    const bingoCard = document.getElementById('bingo-overlay');
-    if (bingoCard) bingoCard.style.display = 'none';
     const rouletteHUD = document.getElementById('roulette-banner');
     if (rouletteHUD) rouletteHUD.style.display = 'none';
     const plinkoHUD = document.getElementById('plinko-banner');

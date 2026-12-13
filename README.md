@@ -23,10 +23,8 @@ Rather than mixing rendering, math, physics, asset loading, networking, UI overl
 
 ```text
 .
-├── index.html                        # Workbench viewport, HUD overlays, Project workspace & API docs
 ├── main.js                           # Slim bootstrap entry point (instantiates EngineApp)
 ├── index.js                          # Unified engine root namespace export (`killer` object)
-├── style.css                         # Viewport, HUD, MOBA & workbench styles
 ├── physics-worker.js                 # Dedicated Web Worker for rigid-body & analytical physics
 ├── server.js                         # Production Node HTTP + WebSocket server (MOBA parties, Roulette backend, WebRTC signaling)
 ├── network.config.js                 # Client multiplayer & signaling transport configuration
@@ -44,12 +42,18 @@ Rather than mixing rendering, math, physics, asset loading, networking, UI overl
 │   ├── q3dm17.js                     # Space arena map geometry, jump pads & spawns
 │   ├── ztn.js                        # Industrial arena map definition
 │   └── utils.js                      # Arena map builder utilities
+├── public/                           # Standalone per-demo HTML pages & shared style.css
+│   ├── moba.html                     # Default MOBA HTML entry
+│   ├── pong.html                     # Retro 3D Arcade Pong HTML entry
+│   ├── roulette.html                 # 3D Physics Roulette HTML entry
+│   ├── plinko.html                   # 3D Plinko Cascade HTML entry
+│   ├── sliding_puzzle.html           # 3D Sliding Puzzle HTML entry
+│   ├── fps_shooter.html              # Quake Arena FPS HTML entry
+│   └── style.css                     # Viewport, HUD, MOBA & workbench styles
 ├── demos/                            # Root modular demo extensions (importing { killer } from '../index.js')
-│   ├── SlotMachineDemo.js            # 3D mechanical reels, lever physics & win particles
 │   ├── SlidingPuzzleDemo.js          # Dynamic UV-split 3D tile puzzle with shuffle & solver state
 │   ├── PlinkoDemo.js                 # Worker-driven pin cascade board with impact rings & trails
 │   ├── RouletteDemo.js               # Synchronized 3D Roulette wheel, physics ball & live countdown
-│   ├── BingoDemo.js                  # 3D tumbling diamond bingo cage, ball draw & auto-daub card
 │   ├── PongDemo.js                   # Retro 3D neon arcade Pong with AI/2P paddles & synth SFX
 │   └── moba/
 │       ├── MobaHeroData.js           # Hero roster (Arissa, Bot, Erika, Monster, Skeletonz, Woman Mobile) & abilities
@@ -105,13 +109,10 @@ Switch scenes anytime from the top **LIVE** dropdown (`src/core/DemoRegistry.js`
 | --- | --- | --- |
 | `moba` | **MOBA Forest of Hollow Blood** | 3-lane map, WebSocket parties, 6 animated `.glb` champions, Q/W/E/R spells, creeps, towers, item shop, voice announcer |
 | `pong` | **Retro 3D Arcade Pong** | 3D neon court, AI / local opponent, procedural synth SFX |
-| `bingo` | **3D Real-Physics Bingo** | Rotating diamond cage, 75-ball draw physics, interactive scorecard & auto-daub |
 | `roulette` | **3D Physics Roulette Wheel** | Worker ball/wheel physics, chip betting table, server-synchronized countdown (`server.js`) |
 | `plinko` | **3D Plinko Cascade** | Web Worker rigid-body cascade, multiplier slots, pulse impact rings & trails |
 | `sliding_puzzle` | **Dynamic 3D Sliding Puzzle** | Real-time UV tile slicing, custom image/texture upload, move tracking |
-| `slot_machine` | **3D Casino Slot Machine** | Animated 3-reel drum physics, jackpots & GPU particle bursts |
 | `fps_shooter` | **Quake Arena FPS & Lobby** | Swept capsule kinematics, Q3DM17 / ZTN maps, jump pads, AI bots & WebRTC/WS lobby |
-| `glb_character` | **GLB Character & Collision** | Animated character controller with third-person spring arm, first-person & free-fly modes |
 | `matrix` | **Metallic-Roughness Matrix** | PBR shader grid inspecting roughness & metallic steps |
 | `studio` | **Trefoil Knot Studio** | High-poly procedural torus/trefoil turntable with post-processing bloom |
 | `single` | **Single PBR Material Preview** | Interactive Cook-Torrance PBR, wireframe, normal visualizer & hologram inspector |

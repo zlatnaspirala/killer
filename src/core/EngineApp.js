@@ -13,13 +13,10 @@ import {
   normalizeDemoId,
   isMobaDemo,
   isPongDemo,
-  isBingoDemo,
   isRouletteDemo,
   isPlinkoDemo,
   isSlidingPuzzleDemo,
-  isSlotMachineDemo,
   isFpsDemo,
-  isCharacterDemo,
   isMatrixDemo,
   isTrefoilStudioDemo,
   isPbrPreviewDemo
@@ -471,30 +468,6 @@ export class EngineApp {
       this.state.camTarget[0] = 0; this.state.camTarget[1] = 0; this.state.camTarget[2] = 0;
       if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
       this.log("Loaded Single Object PBR Material Inspector", "info");
-    } else if (isCharacterDemo(newDemo)) {
-      this.state.cameraMode = 0;
-      if (camSelect) camSelect.value = "0";
-      this.state.camRadius = 5.5;
-      this.state.camPitch = 0.25;
-      if (this.playerController && this.playerController.pos) {
-        this.state.camTarget[0] = this.playerController.pos[0];
-        this.state.camTarget[1] = this.playerController.pos[1] + 1.0;
-        this.state.camTarget[2] = this.playerController.pos[2];
-      }
-      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
-      this.log("Loaded Demo 01: GLB Character, Collision & Player Controller", "info");
-    } else if (isSlotMachineDemo(newDemo)) {
-      this.state.cameraMode = 0;
-      if (camSelect) camSelect.value = "0";
-      this.state.camRadius = 5.2;
-      this.state.camPitch = 0.15;
-      this.state.camYaw = 0.0;
-      this.state.camTarget[0] = 0.0;
-      this.state.camTarget[1] = 0.2;
-      this.state.camTarget[2] = 0.0;
-      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
-      this.log("Loaded Demo 03: 3D Casino Slot Machine & Gold Coins Showcase", "info");
-      if (typeof this.initSlotMachineDemo === 'function') this.initSlotMachineDemo();
     } else if (isSlidingPuzzleDemo(newDemo)) {
       this.state.cameraMode = 0;
       if (camSelect) camSelect.value = "0";
@@ -531,18 +504,6 @@ export class EngineApp {
       if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
       this.log("Loaded Demo 06: 3D Physics-Engine Roulette Wheel Showcase", "info");
       if (typeof this.initRouletteDemo === 'function') this.initRouletteDemo();
-    } else if (isBingoDemo(newDemo)) {
-      this.state.cameraMode = 0;
-      if (camSelect) camSelect.value = "0";
-      this.state.camRadius = isMobile ? 6.8 : 5.2;
-      this.state.camPitch = 0.32;
-      this.state.camYaw = 0.22;
-      this.state.camTarget[0] = 0.0;
-      this.state.camTarget[1] = 1.15;
-      this.state.camTarget[2] = 0.0;
-      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
-      this.log("Loaded Demo 07: 3D Real-Physics Bingo & Diamond Drum Showcase", "info");
-      if (typeof this.initBingoDemo === 'function') this.initBingoDemo();
     } else if (isMobaDemo(newDemo)) {
       this.state.cameraMode = 0;
       if (camSelect) camSelect.value = "0";
@@ -672,8 +633,7 @@ export class EngineApp {
       darkRock: '/assets/textures/dark-rock.webp',
       floor1: '/assets/textures/floor1.webp',
       gold2: '/assets/textures/gold-2.webp',
-      sky1: '/assets/images/env-maps/sky1.webp',
-      slotReel: '/assets/textures/slot/reel1-lod0.webp'
+      sky1: '/assets/images/env-maps/sky1.webp'
     };
 
     Object.keys(texturesToLoad).forEach(key => {
@@ -1552,33 +1512,24 @@ void main() {
 
     const updateFPSOverlays = () => {
       const ds = this.state.demoScene;
-      const isSlotMachine = isSlotMachineDemo(ds);
       const isSlidingPuzzle = isSlidingPuzzleDemo(ds);
       const isPlinko = isPlinkoDemo(ds);
       const isRoulette = isRouletteDemo(ds);
-      const isBingo = isBingoDemo(ds);
       const isPong = isPongDemo(ds);
       const isMoba = isMobaDemo(ds);
-      const isFPS = this.state.cameraMode === 3 && !isSlotMachine && !isSlidingPuzzle && !isPlinko && !isRoulette && !isBingo && !isPong && !isMoba;
+      const isFPS = this.state.cameraMode === 3 && !isSlidingPuzzle && !isPlinko && !isRoulette && !isPong && !isMoba;
 
       const crosshairEl = document.getElementById('fps-crosshair-overlay');
       const bannerEl = document.getElementById('fps-pointerlock-banner');
       const weaponHudEl = document.getElementById('fps-weapon-hud');
       const fpHelp = document.getElementById('fp-help');
 
-      const slotOverlayEl = document.getElementById('slot-machine-overlay');
-      const slotBannerEl = document.getElementById('slot-machine-banner');
       const puzzleOverlayEl = document.getElementById('puzzle-overlay');
       const puzzleBannerEl = document.getElementById('puzzle-banner');
       const plinkoOverlayEl = document.getElementById('plinko-overlay');
       const plinkoBannerEl = document.getElementById('plinko-banner');
       const rouletteOverlayEl = document.getElementById('roulette-overlay');
       const rouletteBannerEl = document.getElementById('roulette-banner');
-      const bingoOverlayEl = document.getElementById('bingo-overlay');
-      const bingoBannerEl = document.getElementById('bingo-banner');
-      const bingoFabEl = document.getElementById('bingo-mobile-fab');
-      const bingoDesktopBtnEl = document.getElementById('bingo-desktop-show-btn');
-      const bingoControlsPanel = document.getElementById('bingo-controls-panel');
 
       if (crosshairEl) crosshairEl.style.display = isFPS ? 'flex' : 'none';
       if (bannerEl) {
@@ -1594,26 +1545,7 @@ void main() {
         }
       }
       if (weaponHudEl) weaponHudEl.style.display = 'none';
-      if (fpHelp) fpHelp.style.display = (this.state.cameraMode !== 0 && !isSlotMachine && !isSlidingPuzzle && !isPlinko && !isRoulette && !isBingo && !isPong) ? 'block' : 'none';
-
-      const slotMobileBarEl = document.getElementById('slot-mobile-bar');
-      const slotDesktopBtnEl = document.getElementById('slot-desktop-show-btn');
-      const isMobileDevice = this.isMobileDevice() || window.innerWidth <= 768;
-
-      if (slotOverlayEl) {
-        slotOverlayEl.style.display = isSlotMachine ? 'flex' : 'none';
-        if (!isSlotMachine) slotOverlayEl.classList.remove('mobile-minimized');
-      }
-      if (slotBannerEl) {
-        slotBannerEl.style.display = isSlotMachine ? 'flex' : 'none';
-        if (!isSlotMachine) slotBannerEl.classList.remove('panel-closed');
-      }
-      if (slotMobileBarEl && !isSlotMachine) slotMobileBarEl.style.display = 'none';
-      if (slotDesktopBtnEl && !isSlotMachine) slotDesktopBtnEl.style.display = 'none';
-      if (isSlotMachine && slotOverlayEl && slotOverlayEl.classList.contains('mobile-minimized')) {
-        if (isMobileDevice && slotMobileBarEl) slotMobileBarEl.style.display = 'flex';
-        if (!isMobileDevice && slotDesktopBtnEl) slotDesktopBtnEl.style.display = 'flex';
-      }
+      if (fpHelp) fpHelp.style.display = (this.state.cameraMode !== 0 && !isSlidingPuzzle && !isPlinko && !isRoulette && !isPong) ? 'block' : 'none';
 
       if (puzzleOverlayEl) puzzleOverlayEl.style.display = isSlidingPuzzle ? 'flex' : 'none';
       if (puzzleBannerEl) puzzleBannerEl.style.display = isSlidingPuzzle ? 'block' : 'none';
@@ -1636,18 +1568,6 @@ void main() {
       if (rouletteBannerEl) rouletteBannerEl.style.display = isRoulette ? 'flex' : 'none';
       if (rouletteFabEl && !isRoulette) rouletteFabEl.style.display = 'none';
       if (rouletteDesktopBtnEl && !isRoulette) rouletteDesktopBtnEl.style.display = 'none';
-
-      if (bingoOverlayEl) {
-        bingoOverlayEl.style.display = isBingo ? 'flex' : 'none';
-        if (!isBingo) {
-          bingoOverlayEl.classList.remove('mobile-minimized');
-          bingoOverlayEl.classList.remove('minimized');
-        }
-      }
-      if (bingoBannerEl) bingoBannerEl.style.display = isBingo ? 'flex' : 'none';
-      if (bingoFabEl && !isBingo) bingoFabEl.style.display = 'none';
-      if (bingoDesktopBtnEl && !isBingo) bingoDesktopBtnEl.style.display = 'none';
-      if (bingoControlsPanel) bingoControlsPanel.style.display = isBingo ? 'block' : 'none';
 
       const pongBannerEl = document.getElementById('pong-banner');
       const pongSeatsEl = document.getElementById('pong-video-seats-container');
@@ -1672,7 +1592,7 @@ void main() {
         }
       }
 
-      if (isSlotMachine || isSlidingPuzzle || isPlinko || isRoulette || isBingo || isPong) {
+      if (isSlidingPuzzle || isPlinko || isRoulette || isPong) {
         const startupOverlay = document.getElementById('fps-startup-overlay');
         if (startupOverlay) startupOverlay.style.display = 'none';
       }
@@ -1756,7 +1676,7 @@ void main() {
     canvasContainer.addEventListener('click', (e) => {
       const fpsOverlay = document.getElementById('fps-startup-overlay');
       if (fpsOverlay && fpsOverlay.style.display !== 'none') return;
-      if (e.target.closest('#fps-startup-overlay, .modal-overlay, button, input, select, .panel, .showroom-hud-top, .showroom-spec-card, .showroom-hud-bottom, #fps-pointerlock-banner, #puzzle-overlay, #slot-machine-overlay, #slot-mobile-bar, #slot-mobile-fab, #slot-mobile-spin-fab, .slot-mobile-fab, .slot-mobile-spin-fab, #slot-desktop-show-btn, .slot-desktop-show-btn, #plinko-overlay, .plinko-overlay-panel, .plinko-mobile-fab, #bingo-overlay, .bingo-overlay-panel, .bingo-mobile-fab, #bingo-banner, .bingo-banner-hud, #bingo-desktop-show-btn, .bingo-card, .bingo-cell, .fps-floating-fire-btn, .btn-touch-shoot')) return;
+      if (e.target.closest('#fps-startup-overlay, .modal-overlay, button, input, select, .panel, .showroom-hud-top, .showroom-spec-card, .showroom-hud-bottom, #fps-pointerlock-banner, #puzzle-overlay, #plinko-overlay, .plinko-overlay-panel, .plinko-mobile-fab, .fps-floating-fire-btn, .btn-touch-shoot')) return;
 
       if (isRouletteDemo(this.state.demoScene) || (this.rouletteState && this.rouletteState.active)) {
         if (typeof this.handleRouletteClick === 'function') {
@@ -1785,7 +1705,7 @@ void main() {
     canvasContainer.addEventListener('dblclick', (e) => {
       const fpsOverlay = document.getElementById('fps-startup-overlay');
       if (fpsOverlay && fpsOverlay.style.display !== 'none') return;
-      if (e.target.closest && e.target.closest('#fps-startup-overlay, .modal-overlay, button, input, select, .panel, .showroom-hud-top, .showroom-spec-card, .showroom-hud-bottom, #fps-pointerlock-banner, #puzzle-overlay, #slot-machine-overlay, #slot-mobile-bar, #slot-mobile-fab, #slot-mobile-spin-fab, .slot-mobile-fab, .slot-mobile-spin-fab, #slot-desktop-show-btn, .slot-desktop-show-btn, #plinko-overlay, .plinko-overlay-panel, .plinko-mobile-fab, #bingo-overlay, .bingo-overlay-panel, .bingo-mobile-fab, #bingo-banner, .bingo-banner-hud, #bingo-desktop-show-btn, .bingo-card, .bingo-cell, .fps-floating-fire-btn, .btn-touch-shoot')) return;
+      if (e.target.closest && e.target.closest('#fps-startup-overlay, .modal-overlay, button, input, select, .panel, .showroom-hud-top, .showroom-spec-card, .showroom-hud-bottom, #fps-pointerlock-banner, #puzzle-overlay, #plinko-overlay, .plinko-overlay-panel, .plinko-mobile-fab, .fps-floating-fire-btn, .btn-touch-shoot')) return;
 
       const isFPS = (this.state.cameraMode === 3) || isFpsDemo(this.state.demoScene);
       if (isFPS && this.fpsFireOption === 'dblclick') {
@@ -1810,7 +1730,7 @@ void main() {
 
       const fpsOverlay = document.getElementById('fps-startup-overlay');
       if (fpsOverlay && fpsOverlay.style.display !== 'none') return;
-      if (e.target.closest('#fps-startup-overlay, .modal-overlay, button, input, select, .panel, .showroom-hud-top, .showroom-spec-card, .showroom-hud-bottom, #fps-pointerlock-banner, .plinko-overlay-panel, .plinko-mobile-fab, .slot-machine-overlay-panel, #slot-mobile-bar, #slot-mobile-fab, #slot-mobile-spin-fab, .slot-mobile-fab, .slot-mobile-spin-fab, #slot-desktop-show-btn, .slot-desktop-show-btn, .puzzle-overlay-panel, .bingo-overlay-panel, .bingo-mobile-fab, #bingo-overlay, #bingo-banner, .bingo-banner-hud, #bingo-desktop-show-btn, .bingo-card, .bingo-cell')) return;
+      if (e.target.closest('#fps-startup-overlay, .modal-overlay, button, input, select, .panel, .showroom-hud-top, .showroom-spec-card, .showroom-hud-bottom, #fps-pointerlock-banner, .plinko-overlay-panel, .plinko-mobile-fab, .puzzle-overlay-panel')) return;
 
       if (isMobaDemo(this.state.demoScene)) return;
 
@@ -1900,7 +1820,7 @@ void main() {
     canvasContainer.addEventListener('wheel', (e) => {
       const fpsOverlay = document.getElementById('fps-startup-overlay');
       if (fpsOverlay && fpsOverlay.style.display !== 'none') return;
-      if (e.target.closest && e.target.closest('.plinko-overlay-panel, .slot-machine-overlay-panel, .puzzle-overlay-panel, .bingo-overlay-panel, #fps-startup-overlay, .modal-overlay, .panel, #moba-shop-modal')) {
+      if (e.target.closest && e.target.closest('.plinko-overlay-panel, .puzzle-overlay-panel, #fps-startup-overlay, .modal-overlay, .panel, #moba-shop-modal')) {
         return;
       }
       e.preventDefault();
@@ -2591,25 +2511,8 @@ void main() {
     const plinkoBanner = document.getElementById('plinko-banner');
     if (plinkoBanner) plinkoBanner.style.display = 'none';
 
-    if (this.slotMachine) {
-      this.slotMachine.coins = [];
-      this.slotMachine.autoSpin = false;
-      this.slotMachine = null;
-    }
-
     if (this.puzzleState) {
       this.puzzleState = null;
-    }
-
-    if (this.bingoState) {
-      if (this.bingoState.autoDrawTimer) {
-        clearInterval(this.bingoState.autoDrawTimer);
-        this.bingoState.autoDrawTimer = null;
-      }
-      this.bingoState.autoDraw = false;
-      this.bingoState.balls = [];
-      this.bingoState.drawnBalls = [];
-      this.bingoState = null;
     }
 
     if (this.pongState) {
@@ -2638,7 +2541,7 @@ void main() {
     }
 
     this.updateFPSOverlays();
-    document.body.classList.remove('moba-active', 'roulette-active', 'plinko-active', 'fps-active', 'bingo-active', 'pong-active', 'slot-active');
+    document.body.classList.remove('moba-active', 'roulette-active', 'plinko-active', 'fps-active', 'pong-active');
 
     if (typeof window !== 'undefined' && window.gc) {
       try { window.gc(); } catch (e) {}
@@ -2759,10 +2662,9 @@ void main() {
       const aspect = width / (height || 1);
       Mat4.perspective(this.projMatrix, (45 * Math.PI) / 180, aspect, 0.1, 150.0);
 
-      const isStandaloneDemo = isRouletteDemo(ds) || isMoba || isPlinkoDemo(ds) || isPongDemo(ds) || isBingoDemo(ds) || isSlidingPuzzleDemo(ds) || isSlotMachineDemo(ds);
+      const isStandaloneDemo = isRouletteDemo(ds) || isMoba || isPlinkoDemo(ds) || isPongDemo(ds) || isSlidingPuzzleDemo(ds);
       const isFpsMode = (this.state.cameraMode === 3 || this.state.cameraMode === 1) && !isStandaloneDemo;
-      const isCharDemo = isCharacterDemo(ds) && !isFpsMode;
-      const isFpsScene = isFpsDemo(ds) || (isFpsMode && !isCharDemo && !isStandaloneDemo);
+      const isFpsScene = isFpsDemo(ds) || (isFpsMode && !isStandaloneDemo);
 
       if (isFpsScene) {
         this.updateProjectilesAndDamage(dt, timestamp);
@@ -2776,151 +2678,7 @@ void main() {
         this.updateMobaGame(dt);
       }
 
-      if (isCharDemo) {
-        const pc = this.playerController;
-        let inForward = 0.0;
-        let inRight = 0.0;
-        if (this.state.keys.w) inForward -= 1.0;
-        if (this.state.keys.s) inForward += 1.0;
-        if (this.state.keys.a) inRight -= 1.0;
-        if (this.state.keys.d) inRight += 1.0;
-
-        if (this.joystickState && this.joystickState.active) {
-          inForward += this.joystickState.dirY;
-          inRight += this.joystickState.dirX;
-        }
-
-        const isSprinting = this.state.keys.shift;
-        const targetSpeed = isSprinting ? pc.sprintSpeed : pc.walkSpeed;
-
-        const inputMag = Math.hypot(inForward, inRight);
-        let moveDirX = 0, moveDirZ = 0;
-
-        if (inputMag > 0.001) {
-          const normF = inForward / inputMag;
-          const normR = inRight / inputMag;
-          const sinY = Math.sin(this.state.camYaw);
-          const cosY = Math.cos(this.state.camYaw);
-
-          moveDirX = normR * cosY + normF * sinY;
-          moveDirZ = -normR * sinY + normF * cosY;
-          pc.yaw = Math.atan2(moveDirX, moveDirZ);
-        }
-
-        const targetVx = moveDirX * targetSpeed;
-        const targetVz = moveDirZ * targetSpeed;
-        const accel = pc.isGrounded ? 16.0 : 4.0;
-        pc.velocity[0] += (targetVx - pc.velocity[0]) * Math.min(1.0, accel * dt);
-        pc.velocity[2] += (targetVz - pc.velocity[2]) * Math.min(1.0, accel * dt);
-
-        if (this.state.keys.space && pc.isGrounded) {
-          pc.velocity[1] = pc.jumpForce;
-          pc.isGrounded = false;
-          if (this.speechAnnouncer) {
-            this.speechAnnouncer.triggerActionVoice('jump');
-          }
-        } else {
-          pc.velocity[1] += pc.gravity * dt;
-        }
-
-        pc.pos[0] += pc.velocity[0] * dt;
-        pc.pos[1] += pc.velocity[1] * dt;
-        pc.pos[2] += pc.velocity[2] * dt;
-
-        const colResult = this.resolvePlayerCollision(pc.pos, pc.velocity, pc.characterRadius, pc.characterHeight);
-        pc.isGrounded = colResult.isGrounded;
-
-        const horizontalSpeed = Math.hypot(pc.velocity[0], pc.velocity[2]);
-        if (!pc.isGrounded) {
-          pc.state = pc.velocity[1] > 0 ? 'JUMPING' : 'FALLING';
-          pc.activeAnim = 'Jump';
-        } else if (horizontalSpeed > 6.0) {
-          pc.state = 'SPRINTING';
-          pc.activeAnim = 'Run';
-          if (this.speechAnnouncer) this.speechAnnouncer.notifyPlayerMove();
-        } else if (horizontalSpeed > 0.2) {
-          pc.state = 'WALKING';
-          pc.activeAnim = 'Walk';
-          if (this.speechAnnouncer) this.speechAnnouncer.notifyPlayerMove();
-        } else {
-          pc.state = 'IDLE';
-          pc.activeAnim = 'Idle';
-        }
-
-        pc.animTime += dt * (pc.activeAnim === 'Run' ? 2.2 : (pc.activeAnim === 'Walk' ? 1.4 : 0.8));
-        this.sceneEntities[0].pos = [pc.pos[0], pc.pos[1], pc.pos[2]];
-
-        if (pc.cameraViewMode === 'first-person') {
-          this.state.camPos[0] = pc.pos[0];
-          this.state.camPos[1] = pc.pos[1] + 1.6;
-          this.state.camPos[2] = pc.pos[2];
-
-          this.state.camTarget[0] = this.state.camPos[0] - Math.sin(this.state.camYaw) * Math.cos(this.state.camPitch);
-          this.state.camTarget[1] = this.state.camPos[1] + Math.sin(this.state.camPitch);
-          this.state.camTarget[2] = this.state.camPos[2] - Math.cos(this.state.camYaw) * Math.cos(this.state.camPitch);
-        } else {
-          const charLookAtY = pc.pos[1] + 1.2;
-          this.state.camTarget[0] = pc.pos[0];
-          this.state.camTarget[1] = charLookAtY;
-          this.state.camTarget[2] = pc.pos[2];
-
-          const camDist = pc.camDistance;
-          const cosP = Math.cos(this.state.camPitch);
-          const sinP = Math.sin(this.state.camPitch);
-          const sinY = Math.sin(this.state.camYaw);
-          const cosY = Math.cos(this.state.camYaw);
-
-          this.state.camPos[0] = pc.pos[0] + sinY * cosP * camDist;
-          this.state.camPos[1] = charLookAtY + sinP * camDist + 0.5;
-          this.state.camPos[2] = pc.pos[2] + cosY * cosP * camDist;
-        }
-
-        Mat4.lookAt(this.viewMatrix, this.state.camPos, this.state.camTarget, this.upVec);
-
-        const telemState = document.getElementById('telem-state');
-        const telemGrounded = document.getElementById('telem-grounded');
-        const telemSpeed = document.getElementById('telem-speed');
-        const telemVy = document.getElementById('telem-vy');
-        const telemAnim = document.getElementById('telem-anim');
-        const telemCoyote = document.getElementById('telem-coyote');
-        const telemPos = document.getElementById('telem-pos-vec');
-        const telemRot = document.getElementById('telem-rot-vec');
-        const telemNorm = document.getElementById('telem-normal-vec');
-
-        if (telemState) {
-          telemState.textContent = pc.state;
-          telemState.style.color = pc.state === 'SPRINTING' ? '#06b6d4' : (pc.state === 'WALKING' ? '#3b82f6' : (pc.state === 'JUMPING' ? '#f59e0b' : '#94a3b8'));
-        }
-        if (telemGrounded) {
-          telemGrounded.textContent = pc.isGrounded ? 'TRUE' : 'FALSE';
-          telemGrounded.style.color = pc.isGrounded ? '#10b981' : '#f43f5e';
-        }
-        if (telemSpeed) telemSpeed.textContent = `${horizontalSpeed.toFixed(2)} m/s`;
-        if (telemVy) telemVy.textContent = `${pc.velocity[1] >= 0 ? '+' : ''}${pc.velocity[1].toFixed(2)} m/s`;
-        if (telemAnim) telemAnim.textContent = `${pc.activeAnim} (${(pc.animTime % 1.0).toFixed(2)}s)`;
-        if (telemCoyote) telemCoyote.textContent = pc.isGrounded ? '0.150s (Ready)' : '0.000s';
-        if (telemPos) telemPos.textContent = `Vec3(${pc.pos[0].toFixed(2)}, ${pc.pos[1].toFixed(2)}, ${pc.pos[2].toFixed(2)})`;
-        if (telemRot) telemRot.textContent = `Yaw: ${(pc.yaw * 180 / Math.PI).toFixed(1)}° | Cam: ${(this.state.camYaw * 180 / Math.PI).toFixed(1)}°`;
-        if (telemNorm) telemNorm.textContent = `Vec3(0.00, 1.00, 0.00)`;
-
-        this.sceneEntities.forEach(ent => {
-          const statusEl = document.getElementById(`col-status-${ent.id}`);
-          if (statusEl) {
-            if (ent.contact) {
-              if (ent.trigger) {
-                statusEl.innerHTML = `<span class="status-pill status-contact" style="background: rgba(6,182,212,0.2); color: #06b6d4; border-color: #06b6d4;">TRIGGER ACTIVE</span>`;
-              } else if (ent.layer === 'Layer_Ground') {
-                statusEl.innerHTML = `<span class="status-pill status-contact" style="background: rgba(16,185,129,0.2); color: #10b981; border-color: #10b981;">GROUND CONTACT</span>`;
-              } else {
-                statusEl.innerHTML = `<span class="status-pill status-contact" style="background: rgba(245,158,11,0.2); color: #f59e0b; border-color: #f59e0b;">OBSTACLE CONTACT</span>`;
-              }
-            } else {
-              statusEl.innerHTML = `<span class="status-pill status-clear">CLEAR</span>`;
-            }
-          }
-        });
-
-      } else if (this.state.cameraMode === 0) {
+      if (this.state.cameraMode === 0) {
         if (this.joystickState && this.joystickState.active && !isStandaloneDemo) {
           this.state.camYaw += this.joystickState.dirX * dt * 2.0;
           this.state.camPitch = Math.max(-1.45, Math.min(1.45, this.state.camPitch + this.joystickState.dirY * dt * 2.0));
@@ -3133,168 +2891,7 @@ void main() {
         }
       }
 
-      if (isCharDemo) {
-        const cubeMesh = this.meshBuffers[1];
-        const sphereMesh = this.meshBuffers[0];
-        const icosaMesh = this.meshBuffers[4];
-        const pyramidMesh = this.meshBuffers[9];
-
-        this.renderSkyDome(gl, this.viewProjMatrix, this.state.camPos, timestamp);
-        gl.useProgram(progInfo.prog);
-
-        this.sceneEntities.forEach(ent => {
-          if (ent.id === 0) return;
-
-          let meshToDraw = cubeMesh;
-          if (ent.collider && ent.collider.includes('Sphere')) meshToDraw = sphereMesh;
-          else if (ent.meshType === 'pyramid' || (ent.collider && ent.collider.includes('Pyramid'))) meshToDraw = pyramidMesh;
-          else if (ent.trigger) meshToDraw = icosaMesh;
-
-          if (!meshToDraw) return;
-          gl.bindVertexArray(meshToDraw.vao);
-
-          const posX = ent.pos[0];
-          const posY = ent.pos[1];
-          const posZ = ent.pos[2];
-          const scaX = ent.scale[0];
-          const scaY = ent.scale[1];
-          const scaZ = ent.scale[2];
-
-          let rotY = 0;
-          let floatY = posY;
-          if (ent.trigger) {
-            rotY = timestamp * 0.002;
-            floatY = posY + Math.sin(timestamp * 0.003 + ent.id) * 0.15;
-          }
-
-          const cosR = Math.cos(rotY);
-          const sinR = Math.sin(rotY);
-
-          this.instanceMatrix[0] = cosR * scaX;
-          this.instanceMatrix[1] = 0;
-          this.instanceMatrix[2] = -sinR * scaX;
-          this.instanceMatrix[3] = 0;
-
-          this.instanceMatrix[4] = 0;
-          this.instanceMatrix[5] = scaY;
-          this.instanceMatrix[6] = 0;
-          this.instanceMatrix[7] = 0;
-
-          this.instanceMatrix[8] = sinR * scaZ;
-          this.instanceMatrix[9] = 0;
-          this.instanceMatrix[10] = cosR * scaZ;
-          this.instanceMatrix[11] = 0;
-
-          this.instanceMatrix[12] = posX;
-          this.instanceMatrix[13] = floatY;
-          this.instanceMatrix[14] = posZ;
-          this.instanceMatrix[15] = 1;
-
-          Mat4.normalFromMat4(this.normalMatrix, this.instanceMatrix);
-
-          const mat = (ent.materialKey && FILAMENT_MATERIALS_CATALOG[ent.materialKey]) || null;
-          const matType = mat ? (mat.matTypeId !== undefined ? mat.matTypeId : 0) : 0;
-          const noiseScale = mat ? (mat.noiseScale || 1.0) : 1.0;
-          const clearCoat = mat ? (mat.clearCoat || 0.0) : 0.0;
-          const anisotropy = mat ? (mat.anisotropy || 0.0) : 0.0;
-          const bumpStrength = mat ? (mat.bumpStrength || 0.0) : 0.0;
-
-          const texKey = (mat && mat.textureKey) ? mat.textureKey : null;
-          const texObj = (texKey && this.textureCatalog) ? this.textureCatalog[texKey] : null;
-          this.bindMaterialTextures(progInfo, texObj);
-
-          gl.uniformMatrix4fv(progInfo.uModel, false, this.instanceMatrix);
-          if (progInfo.uNormalMatrix) gl.uniformMatrix3fv(progInfo.uNormalMatrix, false, this.normalMatrix);
-          if (progInfo.uBaseColor) gl.uniform3fv(progInfo.uBaseColor, ent.color);
-          if (progInfo.uRoughness) gl.uniform1f(progInfo.uRoughness, ent.roughness !== undefined ? ent.roughness : 0.35);
-          if (progInfo.uMetallic) gl.uniform1f(progInfo.uMetallic, ent.metallic !== undefined ? ent.metallic : 0.8);
-          if (progInfo.uMatType) gl.uniform1i(progInfo.uMatType, matType);
-          if (progInfo.uNoiseScale) gl.uniform1f(progInfo.uNoiseScale, noiseScale);
-          if (progInfo.uClearCoat) gl.uniform1f(progInfo.uClearCoat, clearCoat);
-          if (progInfo.uAnisotropy) gl.uniform1f(progInfo.uAnisotropy, anisotropy);
-          if (progInfo.uBumpStrength) gl.uniform1f(progInfo.uBumpStrength, bumpStrength);
-
-          gl.drawElements(gl.TRIANGLES, meshToDraw.indexCount, gl.UNSIGNED_SHORT, 0);
-        });
-
-        const pc = this.playerController;
-        const isThirdPerson = this.state.cameraMode === 0 && pc && pc.cameraViewMode !== 'first-person';
-        if (isThirdPerson && pc) {
-          const charPos = pc.pos;
-          const charYaw = pc.yaw;
-          const animT = pc.animTime;
-          const swingAngle = Math.sin(animT * 6.0) * (pc.activeAnim === 'Run' ? 0.75 : (pc.activeAnim === 'Walk' ? 0.45 : 0.05));
-
-          const drawPart = (mesh, offsetX, offsetY, offsetZ, sizeX, sizeY, sizeZ, color, rough, metal, pitch = 0, pMatType = 0, pClearCoat = 0.15) => {
-            if (!mesh) return;
-            gl.bindVertexArray(mesh.vao);
-
-            const cy = Math.cos(charYaw);
-            const sy = Math.sin(charYaw);
-            const cp = Math.cos(pitch);
-            const sp = Math.sin(pitch);
-
-            const wx = charPos[0] + (offsetX * cy + offsetZ * sy);
-            const wy = charPos[1] + offsetY;
-            const wz = charPos[2] + (-offsetX * sy + offsetZ * cy);
-
-            this.instanceMatrix[0] = cy * sizeX;
-            this.instanceMatrix[1] = 0;
-            this.instanceMatrix[2] = -sy * sizeX;
-            this.instanceMatrix[3] = 0;
-
-            this.instanceMatrix[4] = -sy * sp * sizeY;
-            this.instanceMatrix[5] = cp * sizeY;
-            this.instanceMatrix[6] = -cy * sp * sizeY;
-            this.instanceMatrix[7] = 0;
-
-            this.instanceMatrix[8] = sy * cp * sizeZ;
-            this.instanceMatrix[9] = sp * sizeZ;
-            this.instanceMatrix[10] = cy * cp * sizeZ;
-            this.instanceMatrix[11] = 0;
-
-            this.instanceMatrix[12] = wx;
-            this.instanceMatrix[13] = wy;
-            this.instanceMatrix[14] = wz;
-            this.instanceMatrix[15] = 1;
-
-            Mat4.normalFromMat4(this.normalMatrix, this.instanceMatrix);
-
-            gl.uniformMatrix4fv(progInfo.uModel, false, this.instanceMatrix);
-            if (progInfo.uNormalMatrix) gl.uniformMatrix3fv(progInfo.uNormalMatrix, false, this.normalMatrix);
-            if (progInfo.uBaseColor) gl.uniform3fv(progInfo.uBaseColor, color);
-            if (progInfo.uRoughness) gl.uniform1f(progInfo.uRoughness, rough);
-            if (progInfo.uMetallic) gl.uniform1f(progInfo.uMetallic, metal);
-            if (progInfo.uMatType) gl.uniform1i(progInfo.uMatType, pMatType);
-            if (progInfo.uNoiseScale) gl.uniform1f(progInfo.uNoiseScale, 1.0);
-            if (progInfo.uClearCoat) gl.uniform1f(progInfo.uClearCoat, pClearCoat);
-            if (progInfo.uAnisotropy) gl.uniform1f(progInfo.uAnisotropy, 0.0);
-            if (progInfo.uBumpStrength) gl.uniform1f(progInfo.uBumpStrength, 0.0);
-
-            gl.drawElements(gl.TRIANGLES, mesh.indexCount, gl.UNSIGNED_SHORT, 0);
-          };
-
-          if (this.soldierMesh) {
-            if (this.soldierSkeletonData) {
-              const isMoving = Math.hypot(pc.velocity[0], pc.velocity[2]) > 0.25;
-              const animName = isMoving ? 'walk' : 'idle';
-              const skinMatrices = this.evaluateSoldierSkeleton(pc.animTime || timestamp * 0.002, animName);
-              if (skinMatrices) {
-                this.updateSoldierMeshBuffer(skinMatrices);
-              }
-            }
-            this.drawBotMeshPart(progInfo, this.soldierMesh, charPos, charYaw, 0, 0, 0, 1.0, 1.0, 1.0, [0.95, 0.95, 0.98], 0.35, 0.2, 0, 0.1);
-          } else {
-            drawPart(cubeMesh, 0, 1.1, 0, 0.45, 0.6, 0.25, [0.15, 0.45, 0.95], 0.25, 0.85, 0, 3, 0.5);
-            drawPart(sphereMesh, 0, 1.65, 0, 0.28, 0.28, 0.28, [0.95, 0.75, 0.60], 0.35, 0.10, 0, 0, 0.0);
-            drawPart(cubeMesh, 0, 1.68, 0.2, 0.24, 0.12, 0.1, [0.06, 0.85, 0.95], 0.05, 0.95, 0, 11, 0.9);
-            drawPart(cubeMesh, -0.32, 1.05 + Math.sin(swingAngle) * 0.1, Math.sin(swingAngle) * 0.3, 0.15, 0.5, 0.15, [0.15, 0.45, 0.95], 0.25, 0.85, swingAngle, 3, 0.3);
-            drawPart(cubeMesh, 0.32, 1.05 - Math.sin(swingAngle) * 0.1, -Math.sin(swingAngle) * 0.3, 0.15, 0.5, 0.15, [0.15, 0.45, 0.95], 0.25, 0.85, -swingAngle, 3, 0.3);
-            drawPart(cubeMesh, -0.16, 0.45 - Math.sin(swingAngle) * 0.08, -Math.sin(swingAngle) * 0.35, 0.18, 0.6, 0.18, [0.12, 0.15, 0.20], 0.45, 0.30, -swingAngle * 0.8, 5, 0.8);
-            drawPart(cubeMesh, 0.16, 0.45 + Math.sin(swingAngle) * 0.08, Math.sin(swingAngle) * 0.35, 0.18, 0.6, 0.18, [0.12, 0.15, 0.20], 0.45, 0.30, swingAngle * 0.8, 5, 0.8);
-          }
-        }
-      } else if (isFpsScene) {
+      if (isFpsScene) {
         const cubeMesh = this.meshBuffers[1];
         const sphereMesh = this.meshBuffers[0];
         const icosaMesh = this.meshBuffers[4];
@@ -3698,9 +3295,6 @@ void main() {
             }
           }
         }
-      } else if (isSlotMachineDemo(ds)) {
-        if (typeof this.updateSlotMachinePhysics === 'function') this.updateSlotMachinePhysics(dt);
-        if (typeof this.render3DSlotMachine === 'function') this.render3DSlotMachine(progInfo, timestamp);
       } else if (isSlidingPuzzleDemo(ds)) {
         if (typeof this.render3DSlidingPuzzle === 'function') this.render3DSlidingPuzzle(progInfo, timestamp);
       } else if (isPlinkoDemo(ds)) {
@@ -3709,9 +3303,6 @@ void main() {
       } else if (isRouletteDemo(ds)) {
         if (typeof this.updateRoulettePhysics === 'function') this.updateRoulettePhysics(dt);
         if (typeof this.render3DRoulette === 'function') this.render3DRoulette(progInfo, timestamp);
-      } else if (isBingoDemo(ds)) {
-        if (typeof this.updateBingoPhysics === 'function') this.updateBingoPhysics(dt);
-        if (typeof this.render3DBingo === 'function') this.render3DBingo(progInfo, timestamp);
       } else if (isPongDemo(ds)) {
         if (typeof this.updatePongPhysics === 'function') this.updatePongPhysics(dt);
         if (typeof this.render3DPong === 'function') this.render3DPong(progInfo, timestamp);
@@ -3878,9 +3469,6 @@ void main() {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    const isSlotMachine = isSlotMachineDemo(ds);
-    const isFpsMode = (this.state.cameraMode === 3 || this.state.cameraMode === 1) && !isSlotMachine && !isRouletteDemo(ds) && !isMobaDemo(ds);
-    const isCharScene = isCharacterDemo(ds) && !isFpsMode;
     const isFpsScene = isFpsDemo(ds);
     const isMatrix = isMatrixDemo(ds);
     const isStudio = isTrefoilStudioDemo(ds);
@@ -3963,33 +3551,6 @@ void main() {
           });
         }
       }
-    } else if (isCharScene) {
-      if (this.playerController) {
-        items.push({
-          pos: [this.playerController.pos[0], this.playerController.pos[1] + 2.0, this.playerController.pos[2]],
-          text: `👤 Gladiator (YOU) - ACTIVE`,
-          isFocused: true
-        });
-      }
-      if (this.sceneEntities) {
-        for (let i = 0; i < this.sceneEntities.length; i++) {
-          const ent = this.sceneEntities[i];
-          if (ent.id > 1) {
-            const height = ent.scale ? ent.scale[1] : 1.0;
-            items.push({
-              pos: [ent.pos[0], ent.pos[1] + height + 0.3, ent.pos[2]],
-              text: `🧱 ${ent.name || 'Structure'}`,
-              isFocused: false
-            });
-          }
-        }
-      }
-    } else if (isSlotMachine) {
-      items.push({
-        pos: [0, 1.9, 0],
-        text: `🎰 3D Cyber Slot Reels (Drag to Rotate)`,
-        isFocused: true
-      });
     } else if (isStudio) {
       items.push({
         pos: [0, 1.4, 0],

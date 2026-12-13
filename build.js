@@ -4,13 +4,10 @@ import path from 'path';
 const DEMO_FILES_MAP = {
   moba: ['demos/moba'],
   pong: ['demos/PongDemo.js'],
-  bingo: ['demos/BingoDemo.js'],
   roulette: ['demos/RouletteDemo.js'],
   plinko: ['demos/PlinkoDemo.js'],
   sliding_puzzle: ['demos/SlidingPuzzleDemo.js'],
-  slot_machine: ['demos/SlotMachineDemo.js'],
-  fps_shooter: [],
-  glb_character: []
+  fps_shooter: []
 };
 
 function parseDemoArg() {

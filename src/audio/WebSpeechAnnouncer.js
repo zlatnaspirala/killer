@@ -1293,14 +1293,6 @@ export const VOICE_PROFILES = {
       this.profiles[2].rate = 1.06;
       this.profiles[2].chimeType = "elevator";
       this.logTelemetry("🎯 Voice adapted for Plinko: Arcade Host profile active.");
-    } else if (ds === 'slot_machine') {
-      this.currentDemoType = 'slots';
-      this.activeProfileId = 1;
-      this.profiles[1].name = "Vegas Slots Host";
-      this.profiles[1].pitch = 1.05;
-      this.profiles[1].rate = 1.05;
-      this.profiles[1].chimeType = "pickup";
-      this.logTelemetry("🎰 Voice adapted for Slot Machine: Vegas Host profile active.");
     } else if (ds === 'sliding_puzzle') {
       this.currentDemoType = 'puzzle';
       this.activeProfileId = 1;
@@ -1308,13 +1300,6 @@ export const VOICE_PROFILES = {
       this.profiles[1].pitch = 0.92;
       this.profiles[1].rate = 0.92;
       this.logTelemetry("🧩 Voice adapted for Sliding Puzzle: Puzzle Master profile active.");
-    } else if (ds === 'bingo') {
-      this.currentDemoType = 'bingo';
-      this.activeProfileId = 1;
-      this.profiles[1].name = "Bingo Caller";
-      this.profiles[1].pitch = 1.0;
-      this.profiles[1].rate = 0.96;
-      this.logTelemetry("🎱 Voice adapted for 3D Bingo: Bingo Caller profile active.");
     } else if (ds === 'pong') {
       this.currentDemoType = 'pong';
       this.activeProfileId = 2;
@@ -1398,26 +1383,6 @@ export const VOICE_PROFILES = {
     }
   }
 
-  announceSlotsSpin() {
-    if (!this.settings.enabled) return;
-    const now = performance.now();
-    if (this.lastSlotSpinSpoken && (now - this.lastSlotSpinSpoken < 2500)) return;
-    this.lastSlotSpinSpoken = now;
-    const phrases = ["Pulling the lever! Spin to win!", "Reels spinning! Good luck!"];
-    this.speak(phrases[Math.floor(Math.random() * phrases.length)], { profileId: 1, pitch: 1.05, rate: 1.05 });
-  }
-
-  announceSlotsWin(amount) {
-    if (!this.settings.enabled) return;
-    this.speak(`Jackpot! Golden coins overflowing! ${amount} credits won!`, { profileId: 1, pitch: 1.10, rate: 1.08 });
-  }
-
-  announceBingoDraw(ballNum, letter, phrase) {
-    if (!this.settings.enabled) return;
-    const callerText = phrase ? `${letter} ${ballNum}, ${phrase}!` : `${letter} ${ballNum}!`;
-    this.speak(callerText, { profileId: 1, pitch: 1.0, rate: 0.95 });
-  }
-
   announcePongScore(scorer) {
     if (!this.settings.enabled) return;
     const now = performance.now();
@@ -1440,12 +1405,8 @@ export const VOICE_PROFILES = {
     } else if (ds === 'plinko') {
       text = "Plinko Cascade active. Drop your balls and hit the maximum multipliers.";
       profileId = 2;
-    } else if (ds === 'slot_machine') {
-      text = "3D Casino Slot Machine active. Spin the reels to win!";
     } else if (ds === 'sliding_puzzle') {
       text = "3D Sliding Puzzle initialized. Rearrange the tiles.";
-    } else if (ds === 'bingo') {
-      text = "3D Physics Bingo ready. The diamond drum awaits.";
     } else if (ds === 'pong') {
       text = "Retro 3D Arcade Pong active. Serve the ball!";
       profileId = 2;

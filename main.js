@@ -8,11 +8,9 @@ import {
   normalizeDemoId,
   isMobaDemo,
   isPongDemo,
-  isBingoDemo,
   isRouletteDemo,
   isPlinkoDemo,
-  isSlidingPuzzleDemo,
-  isSlotMachineDemo
+  isSlidingPuzzleDemo
 } from './src/core/DemoRegistry.js';
 
 async function loadActiveDemoExtension(demoId) {
@@ -46,9 +44,6 @@ async function loadActiveDemoExtension(demoId) {
   } else if (isPongDemo(activeId)) {
     const { registerPongDemo } = await import('./demos/PongDemo.js');
     registerPongDemo(EngineApp);
-  } else if (isBingoDemo(activeId)) {
-    const { registerBingoDemo } = await import('./demos/BingoDemo.js');
-    registerBingoDemo(EngineApp);
   } else if (isRouletteDemo(activeId)) {
     const { registerRouletteDemo } = await import('./demos/RouletteDemo.js');
     registerRouletteDemo(EngineApp);
@@ -58,9 +53,6 @@ async function loadActiveDemoExtension(demoId) {
   } else if (isSlidingPuzzleDemo(activeId)) {
     const { registerSlidingPuzzleDemo } = await import('./demos/SlidingPuzzleDemo.js');
     registerSlidingPuzzleDemo(EngineApp);
-  } else if (isSlotMachineDemo(activeId)) {
-    const { registerSlotMachineDemo } = await import('./demos/SlotMachineDemo.js');
-    registerSlotMachineDemo(EngineApp);
   }
 }
 

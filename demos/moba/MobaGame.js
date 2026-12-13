@@ -909,13 +909,11 @@ export class MobaGameExtension {
 
   updateProjectTabs() {
     const ds = this.state.demoScene || '';
-    const isSlotMachine = ds === 'slot_machine';
     const isSlidingPuzzle = ds === 'sliding_puzzle';
     const isPlinko = ds === 'plinko';
     const isRoulette = ds === 'roulette';
-    const isBingo = ds === 'bingo';
     const isPong = ds === 'pong';
-    const isMinigames = isSlotMachine || isSlidingPuzzle || isPlinko || isRoulette || isBingo || isPong;
+    const isMinigames = isSlidingPuzzle || isPlinko || isRoulette || isPong;
     const isMoba = ds === 'moba';
     const isFPS = (this.state.cameraMode === 3 || ds === 'fps_shooter') && !isMinigames && !isMoba;
 

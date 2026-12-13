@@ -3,16 +3,13 @@ import { FILAMENT_MATERIALS_CATALOG } from "../../maps/index.js";
 import {
   DEMO_SCENES,
   normalizeDemoId,
-  isCharacterDemo,
   isFpsDemo,
   isPbrPreviewDemo,
   isMatrixDemo,
   isTrefoilStudioDemo,
-  isSlotMachineDemo,
   isSlidingPuzzleDemo,
   isPlinkoDemo,
-  isRouletteDemo,
-  isBingoDemo
+  isRouletteDemo
 } from "../core/DemoRegistry.js";
 
 export class WorkspaceUIExtension {
@@ -696,8 +693,8 @@ export class WorkspaceUIExtension {
     this.updateMobileActionButtonsVisibility();
     const ds = this.state.demoScene || '';
     
-    // For character (Demo 01) and FPS (Demo 02) scenes, we let loadQuakeMap handle entities.
-    if (isCharacterDemo(ds) || isFpsDemo(ds)) {
+    // For FPS (Demo 02) scenes, we let loadQuakeMap handle entities.
+    if (isFpsDemo(ds)) {
       this.loadQuakeMap(this.currentMapId || 'q3dm17', false);
       return;
     }
@@ -747,16 +744,6 @@ export class WorkspaceUIExtension {
         { id: 2, name: "Fill_Studio_Light", type: "Directional Light", materialKey: "neon", pos: [-3.0, 2.0, 2.0], scale: [1, 1, 1], roughness: 0.0, metallic: 0.0, color: [0.85, 0.9, 1.0], collider: "None", layer: "Layer_Light", badge: "Fill Light", trigger: false },
         { id: 3, name: "Rim_Studio_Light", type: "Directional Light", materialKey: "neon", pos: [0.0, 2.0, -4.0], scale: [1, 1, 1], roughness: 0.0, metallic: 0.0, color: [0.95, 0.95, 1.0], collider: "None", layer: "Layer_Light", badge: "Rim Light", trigger: false },
         { id: 101, name: "Studio_Key_Spotlight", type: "Spot Light", isLight: true, lightType: "spot", pos: [2.8, 3.6, 2.8], target: [0.0, 0.0, 0.0], lightDir: [-0.53, -0.68, -0.53], scale: [1, 1, 1], color: [1.0, 0.94, 0.86], intensity: 28.0, spotCutoffAngle: 38, spotCutoff: 0.788, outerCutoff: 0.60, roughness: 0.1, metallic: 0.9, collider: "Spot Light Cone", layer: "Layer_Light", badge: "Key Spot", trigger: false }
-      ];
-    } else if (isSlotMachineDemo(ds)) {
-      entities = [
-        { id: 0, name: "Slot_Machine_Cabinet_Chassis", type: "Heavy Metal Housing", materialKey: "obsidian", pos: [0, 0.2, -1.0], scale: [4.4, 3.2, 0.6], roughness: 0.18, metallic: 0.9, color: [0.08, 0.1, 0.14], collider: "Chassis Bounding Box", layer: "Layer_Interactive", badge: "Cabinet Chassis", trigger: false },
-        { id: 1, name: "Gold_Glowing_Marquee_Header", type: "Luminescent Accent Frame", materialKey: "neon", pos: [0, 1.8, -0.7], scale: [4.4, 0.12, 0.3], roughness: 0.05, metallic: 0.98, color: [0.95, 0.64, 0.08], collider: "None", layer: "Layer_Interactive", badge: "Marquee Header", trigger: false },
-        { id: 2, name: "Pedestal_Bottom_Base", type: "Slate Alloy Mount", materialKey: "rock", pos: [0, -1.15, -0.5], scale: [4.4, 0.3, 1.4], roughness: 0.35, metallic: 0.9, color: [0.14, 0.16, 0.2], collider: "Pedestal Base Bounding Box", layer: "Layer_Ground", badge: "Base Pedestal", trigger: false },
-        { id: 3, name: "Slot_Lever_Crank_Handle", type: "Physical Leverage Actuator", materialKey: "chrome", pos: [2.35, 0.35, -0.2], scale: [0.1, 0.8, 0.1], roughness: 0.1, metallic: 0.95, color: [0.85, 0.85, 0.88], collider: "Lever Crank Capsule", layer: "Layer_Interactive", badge: "Lever Actuator", trigger: false },
-        { id: 4, name: "Reel_Column_01_Left", type: "Sleek Rotational Cylindrical Spool", materialKey: "white_metal", pos: [-1.2, 0.45, -0.4], scale: [0.85, 0.85, 0.72], roughness: 0.2, metallic: 0.9, color: [1, 1, 1], collider: "Cylinder Collision Bounds", layer: "Layer_Interactive", badge: "Reel Column 1", trigger: false },
-        { id: 5, name: "Reel_Column_02_Center", type: "Sleek Rotational Cylindrical Spool", materialKey: "white_metal", pos: [0, 0.45, -0.4], scale: [0.85, 0.85, 0.72], roughness: 0.2, metallic: 0.9, color: [1, 1, 1], collider: "Cylinder Collision Bounds", layer: "Layer_Interactive", badge: "Reel Column 2", trigger: false },
-        { id: 6, name: "Reel_Column_03_Right", type: "Sleek Rotational Cylindrical Spool", materialKey: "white_metal", pos: [1.2, 0.45, -0.4], scale: [0.85, 0.85, 0.72], roughness: 0.2, metallic: 0.9, color: [1, 1, 1], collider: "Cylinder Collision Bounds", layer: "Layer_Interactive", badge: "Reel Column 3", trigger: false }
       ];
     } else if (isSlidingPuzzleDemo(ds)) {
       entities = [
@@ -855,39 +842,6 @@ export class WorkspaceUIExtension {
           badge: "Ivory Ball",
           trigger: false
         });
-      }
-    } else if (isBingoDemo(ds)) {
-      entities = [
-        { id: 0, name: "Diamond_Tumbler_Drum", type: "Rotating Diamond Wire Cage", materialKey: "gold", pos: [0, 1.25, 0], scale: [1.3, 0.88, 0.88], roughness: 0.15, metallic: 0.95, color: [0.95, 0.78, 0.32], collider: "Diamond Rhombus Hull", layer: "Layer_Interactive", badge: "Diamond Drum", trigger: false },
-        { id: 1, name: "Central_Drive_Axle", type: "Machined Solid Brass Shaft", materialKey: "gold", pos: [0, 1.25, 0], scale: [1.7, 0.05, 0.05], roughness: 0.12, metallic: 0.96, color: [0.92, 0.72, 0.28], collider: "Cylinder Axle", layer: "Layer_Static", badge: "Axle Shaft", trigger: false },
-        { id: 2, name: "Left_A_Frame_Pedestal", type: "Cast Bronze Bearing Upright", materialKey: "obsidian", pos: [-0.75, 0.65, 0], scale: [0.15, 1.15, 0.45], roughness: 0.35, metallic: 0.75, color: [0.22, 0.18, 0.16], collider: "A-Frame Static Collider", layer: "Layer_Static", badge: "Left Stand", trigger: false },
-        { id: 3, name: "Right_A_Frame_Pedestal", type: "Cast Bronze Bearing Upright", materialKey: "obsidian", pos: [0.75, 0.65, 0], scale: [0.15, 1.15, 0.45], roughness: 0.35, metallic: 0.75, color: [0.22, 0.18, 0.16], collider: "A-Frame Static Collider", layer: "Layer_Static", badge: "Right Stand", trigger: false },
-        { id: 4, name: "Mahogany_Pedestal_Base", type: "Lacquered Hardwood Display Foundation", materialKey: "wood", pos: [0, 0.10, 0], scale: [2.6, 0.18, 1.6], roughness: 0.25, metallic: 0.08, color: [0.28, 0.10, 0.05], collider: "Base Box Collider", layer: "Layer_Static", badge: "Pedestal Base", trigger: false },
-        { id: 5, name: "Spiral_Ball_Extraction_Chute", type: "Curved Brass Delivery Rails", materialKey: "gold", pos: [0.82, 0.85, 0.18], scale: [0.45, 0.70, 0.45], roughness: 0.15, metallic: 0.92, color: [0.95, 0.80, 0.35], collider: "Helical Rail Collider", layer: "Layer_Static", badge: "Exit Chute", trigger: false },
-        { id: 6, name: "Caller_Presentation_Pedestal", type: "Velvet-Lined Gold Display Cup", materialKey: "gold", pos: [0.95, 0.45, 0.35], scale: [0.25, 0.12, 0.25], roughness: 0.18, metallic: 0.90, color: [0.92, 0.75, 0.25], collider: "Cup Cylinder", layer: "Layer_Interactive", badge: "Caller Cup", trigger: false },
-        { id: 101, name: "Drum_Spotlight_Warm", type: "Spot Key Light", isLight: true, lightType: "spot", pos: [0.0, 3.5, 2.5], target: [0.0, 1.25, 0.0], lightDir: [0.0, -0.67, -0.74], scale: [1, 1, 1], color: [1.0, 0.92, 0.82], intensity: 28.0, spotCutoffAngle: 40, spotCutoff: 0.766, outerCutoff: 0.58, roughness: 0.0, metallic: 0.0, collider: "Spot Light Cone", layer: "Layer_Light", trigger: false, badge: "Drum Key", contact: false },
-        { id: 102, name: "Caller_Spotlight_Accent", type: "Accent Display Spot", isLight: true, lightType: "spot", pos: [1.2, 2.2, 1.4], target: [0.95, 0.45, 0.35], lightDir: [-0.14, -0.82, -0.56], scale: [1, 1, 1], color: [1.0, 0.96, 0.88], intensity: 25.0, spotCutoffAngle: 38, spotCutoff: 0.788, outerCutoff: 0.62, roughness: 0.0, metallic: 0.0, collider: "Spot Light Cone", layer: "Layer_Light", trigger: false, badge: "Cup Spot", contact: false }
-      ];
-      if (this.bingoState && this.bingoState.balls) {
-        const activeBalls = this.bingoState.balls.filter(b => !b.isDrawn);
-        for (let i = 0; i < Math.min(8, activeBalls.length); i++) {
-          const b = activeBalls[i];
-          entities.push({
-            id: 800 + i,
-            name: `Bingo_Ball_${b.category}-${b.num}`,
-            type: "Kinematic Tumbling Numbered Sphere",
-            materialKey: "plastic",
-            pos: [b.pos[0], b.pos[1], b.pos[2]],
-            scale: [0.06, 0.06, 0.06],
-            roughness: 0.10,
-            metallic: 0.15,
-            color: b.color || [0.9, 0.9, 0.9],
-            collider: "Rigid Sphere Collider",
-            layer: "Layer_Dynamic_Balls",
-            badge: `${b.category}-${b.num}`,
-            trigger: false
-          });
-        }
       }
     }
 
