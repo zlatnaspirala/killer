@@ -1,6 +1,40 @@
 import { killer } from "../index.js";
+import { registerExtension } from './registerExtension.js';
 
 export class PongDemoExtension {
+  activateDemo({ camSelect, isMobile } = {}) {
+    this.state.cameraMode = 0;
+    if (camSelect) camSelect.value = '0';
+    this.state.camRadius = isMobile ? 8.4 : 7.2;
+    this.state.camPitch = 0.88;
+    this.state.camYaw = 0.0;
+    this.state.camTarget[0] = 0.0;
+    this.state.camTarget[1] = 0.15;
+    this.state.camTarget[2] = 0.0;
+    this.updateFPSOverlays?.();
+    this.log('Loaded Demo 08: Retro 3D Arcade Pong Showcase', 'info');
+    this.initPongDemo();
+  }
+
+  updateDemo(dt) {
+    this.updatePongPhysics(dt);
+  }
+
+  renderDemoScene(progInfo, timestamp) {
+    this.render3DPong(progInfo, timestamp);
+  }
+
+  disposeDemo() {
+    this.leavePongMultiplayer?.();
+    this.pongState = null;
+    this.pongLocalStream?.getTracks?.().forEach((track) => track.stop());
+    this.pongLocalStream = null;
+    const banner = document.getElementById('pong-banner');
+    const seats = document.getElementById('pong-video-seats-container');
+    if (banner) banner.style.display = 'none';
+    if (seats) seats.style.display = 'none';
+  }
+
   initPongState() {
     if (this.pongState) return;
     this.pongState = {
@@ -1344,14 +1378,6 @@ export class PongDemoExtension {
 
 }
 
-export function registerPongDemo(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(PongDemoExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(PongDemoExtension.prototype, key)
-      );
-    }
-  }
+export function registerPongDemo(target) {
+  return registerExtension(target, PongDemoExtension);
 }

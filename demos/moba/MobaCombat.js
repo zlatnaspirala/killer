@@ -1,4 +1,5 @@
 import { killer } from "../../index.js";
+import { registerExtension } from '../registerExtension.js';
 
 export class MobaCombatExtension {
   castMobaSpell(index) {
@@ -1434,14 +1435,6 @@ export class MobaCombatExtension {
   }
 }
 
-export function registerMobaCombat(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(MobaCombatExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(MobaCombatExtension.prototype, key)
-      );
-    }
-  }
+export function registerMobaCombat(target) {
+  return registerExtension(target, MobaCombatExtension);
 }

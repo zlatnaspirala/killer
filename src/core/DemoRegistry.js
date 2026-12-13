@@ -1,6 +1,6 @@
 /**
- * Pure Web JS Engine Demo Registry & Scene Predicates
- * Maps canonical JavaScript demo identifiers to their modular SRP modules.
+ * Core demo ID normalization and predicates. App-level demo metadata and
+ * extension loaders live in src/app/DemoRegistry.js.
  */
 
 export function resolveDefaultDemoId() {
@@ -18,45 +18,6 @@ export function resolveDefaultDemoId() {
 
 export const DEFAULT_DEMO_ID = resolveDefaultDemoId();
 
-export const DEMO_SCENES = [
-  {
-    value: 'fps_shooter',
-    path: 'src/systems/FpsArenaSystem.js',
-    name: 'Demo 02: First-Person Shooter & Damage System',
-    isDemoScene: true
-  },
-  {
-    value: 'sliding_puzzle',
-    path: 'demos/SlidingPuzzleDemo.js',
-    name: 'Demo 04: Dynamic Sliding 3D Puzzle',
-    isDemoScene: true
-  },
-  {
-    value: 'plinko',
-    path: 'demos/PlinkoDemo.js',
-    name: 'Demo 05: 3D Plinko Cascade Showcase',
-    isDemoScene: true
-  },
-  {
-    value: 'roulette',
-    path: 'demos/RouletteDemo.js',
-    name: 'Demo 06: 3D Physics-Engine Roulette Wheel',
-    isDemoScene: true
-  },
-  {
-    value: 'pong',
-    path: 'demos/PongDemo.js',
-    name: 'Demo 08: Retro 3D Arcade Pong',
-    isDemoScene: true
-  },
-  {
-    value: 'moba',
-    path: 'demos/moba/MobaGame.js',
-    name: 'Demo 09: MOBA Forest of Hollow Blood',
-    isDemoScene: true
-  }
-];
-
 export function normalizeDemoId(id = '') {
   const s = String(id || '').toLowerCase();
   if (s.includes('moba')) return 'moba';
@@ -65,6 +26,9 @@ export function normalizeDemoId(id = '') {
   if (s.includes('plinko')) return 'plinko';
   if (s.includes('sliding_puzzle')) return 'sliding_puzzle';
   if (s.includes('fps')) return 'fps_shooter';
+  if (s.includes('slot')) return 'slot_machine';
+  if (s.includes('bingo')) return 'bingo';
+  if (s === 'glb-character' || s === 'glb_character') return 'glb_character';
   if (s.includes('metallic') || s === 'matrix') return 'matrix';
   if (s.includes('trefoil') || s === 'studio') return 'studio';
   if (s.includes('pbr') || s === 'single') return 'single';
@@ -80,3 +44,5 @@ export const isFpsDemo = (id) => normalizeDemoId(id) === 'fps_shooter';
 export const isMatrixDemo = (id) => normalizeDemoId(id) === 'matrix';
 export const isTrefoilStudioDemo = (id) => normalizeDemoId(id) === 'studio';
 export const isPbrPreviewDemo = (id) => normalizeDemoId(id) === 'single';
+export const isBingoDemo = (id) => normalizeDemoId(id) === 'bingo';
+export const isSlotMachineDemo = (id) => normalizeDemoId(id) === 'slot_machine';

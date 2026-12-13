@@ -1,65 +1,15 @@
 /**
  * Killer Engine — Pure Web JavaScript Entry Point
- * Dynamically registers only the active demo module on EngineApp before booting.
+ * Loads the active demo extension and installs it on this EngineApp instance.
  */
 import { EngineApp } from './src/core/EngineApp.js';
-import {
-  DEFAULT_DEMO_ID,
-  normalizeDemoId,
-  isMobaDemo,
-  isPongDemo,
-  isRouletteDemo,
-  isPlinkoDemo,
-  isSlidingPuzzleDemo
-} from './src/core/DemoRegistry.js';
-
-async function loadActiveDemoExtension(demoId) {
-  const activeId = normalizeDemoId(demoId || DEFAULT_DEMO_ID);
-
-  if (isMobaDemo(activeId)) {
-    const [
-      { registerMobaHeroData },
-      { registerMobaShop },
-      { registerMobaAudio },
-      { registerMobaEntities },
-      { registerMobaCombat },
-      { registerMobaRenderer },
-      { registerMobaGame }
-    ] = await Promise.all([
-      import('./demos/moba/MobaHeroData.js'),
-      import('./demos/moba/MobaShop.js'),
-      import('./demos/moba/MobaAudio.js'),
-      import('./demos/moba/MobaEntities.js'),
-      import('./demos/moba/MobaCombat.js'),
-      import('./demos/moba/MobaRenderer.js'),
-      import('./demos/moba/MobaGame.js')
-    ]);
-    registerMobaHeroData(EngineApp);
-    registerMobaShop(EngineApp);
-    registerMobaAudio(EngineApp);
-    registerMobaEntities(EngineApp);
-    registerMobaCombat(EngineApp);
-    registerMobaRenderer(EngineApp);
-    registerMobaGame(EngineApp);
-  } else if (isPongDemo(activeId)) {
-    const { registerPongDemo } = await import('./demos/PongDemo.js');
-    registerPongDemo(EngineApp);
-  } else if (isRouletteDemo(activeId)) {
-    const { registerRouletteDemo } = await import('./demos/RouletteDemo.js');
-    registerRouletteDemo(EngineApp);
-  } else if (isPlinkoDemo(activeId)) {
-    const { registerPlinkoDemo } = await import('./demos/PlinkoDemo.js');
-    registerPlinkoDemo(EngineApp);
-  } else if (isSlidingPuzzleDemo(activeId)) {
-    const { registerSlidingPuzzleDemo } = await import('./demos/SlidingPuzzleDemo.js');
-    registerSlidingPuzzleDemo(EngineApp);
-  }
-}
+import { loadDemoExtension } from './src/app/DemoRegistry.js';
+import { DEFAULT_DEMO_ID } from './src/core/DemoRegistry.js';
 
 export async function bootEngine() {
   if (window.app) return window.app;
-  await loadActiveDemoExtension(DEFAULT_DEMO_ID);
-  return new EngineApp();
+  const installDemoExtension = await loadDemoExtension(DEFAULT_DEMO_ID);
+  return new EngineApp({ installDemoExtension, loadDemoExtension });
 }
 
 if (document.readyState === 'loading') {

@@ -1,6 +1,46 @@
 import { killer } from "../index.js";
+import { registerExtension } from './registerExtension.js';
+import { getPhysicsWorkerUrl } from '../src/core/physicsWorkerUrl.js';
 
 export class PlinkoDemoExtension {
+  activateDemo({ camSelect, isMobile } = {}) {
+    this.state.cameraMode = 0;
+    if (camSelect) camSelect.value = '0';
+    this.state.camRadius = isMobile ? 5.2 : 4.6;
+    this.state.camPitch = isMobile ? 0.08 : 0.1;
+    this.state.camYaw = 0.0;
+    this.state.camTarget[0] = 0.0;
+    this.state.camTarget[1] = 1.35;
+    this.state.camTarget[2] = 0.0;
+    this.updateFPSOverlays?.();
+    this.log('Loaded Demo 05: 3D Plinko Cascade Showcase & Physics Engine', 'info');
+    this.initPlinkoDemo();
+  }
+
+  updateDemo(dt) {
+    this.updatePlinkoPhysics(dt);
+  }
+
+  renderDemoScene(progInfo, timestamp) {
+    this.render3DPlinko(progInfo, timestamp);
+  }
+
+  disposeDemo() {
+    this.leavePlinkoMultiplayer?.();
+    if (this.plinkoState?.restoreTimeout) clearTimeout(this.plinkoState.restoreTimeout);
+    if (this.plinkoState) {
+      this.plinkoState.balls = [];
+      this.plinkoState.particles = [];
+      this.plinkoState.shockwaveRings = [];
+      this.plinkoState.pegs = [];
+    }
+    this.plinkoState = null;
+    for (const id of ['plinko-overlay', 'plinko-banner']) {
+      const element = document.getElementById(id);
+      if (element) element.style.display = 'none';
+    }
+  }
+
   initPlinkoDemo() {
     this.state.activeShader = 0;
     this.state.fpsCheapMaterial = false;
@@ -68,7 +108,7 @@ export class PlinkoDemoExtension {
 
     // Dynamically initialize the background Web Worker for Plinko physics
     if (!this.physicsWorker) {
-      this.physicsWorker = new Worker('./physics-worker.js');
+      this.physicsWorker = new Worker(getPhysicsWorkerUrl());
       this.physicsWorker.onmessage = (e) => {
         const data = e.data;
         if (data && data.type === 'tickResult') {
@@ -1353,14 +1393,6 @@ export class PlinkoDemoExtension {
 
 }
 
-export function registerPlinkoDemo(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(PlinkoDemoExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(PlinkoDemoExtension.prototype, key)
-      );
-    }
-  }
+export function registerPlinkoDemo(target) {
+  return registerExtension(target, PlinkoDemoExtension);
 }

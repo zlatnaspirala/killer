@@ -1,6 +1,29 @@
 import { killer } from "../index.js";
+import { registerExtension } from './registerExtension.js';
 
 export class BingoDemoExtension {
+  activateDemo({ camSelect } = {}) {
+    if (camSelect) camSelect.value = '0';
+    this.initBingoDemo();
+  }
+
+  updateDemo(dt) {
+    this.updateBingoPhysics(dt);
+  }
+
+  renderDemoScene(progInfo, timestamp) {
+    this.render3DBingo(progInfo, timestamp);
+  }
+
+  disposeDemo() {
+    if (this.bingoState?.autoDrawTimer) clearInterval(this.bingoState.autoDrawTimer);
+    this.bingoState = null;
+    for (const id of ['bingo-overlay', 'bingo-banner', 'bingo-controls-panel', 'bingo-mobile-fab', 'bingo-desktop-show-btn']) {
+      const element = document.getElementById(id);
+      if (element) element.style.display = 'none';
+    }
+  }
+
   initBingoDemo() {
     const isMobile = this.isMobileDevice();
     this.state.cameraMode = 0;
@@ -358,6 +381,9 @@ export class BingoDemoExtension {
   }
 
   setupBingoUI() {
+    if (this._bingoUIInitialized) return;
+    this._bingoUIInitialized = true;
+
     const bs = this.bingoState;
     if (!bs) return;
 
@@ -1245,14 +1271,6 @@ export class BingoDemoExtension {
   // =========================================================================
 }
 
-export function registerBingoDemo(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(BingoDemoExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(BingoDemoExtension.prototype, key)
-      );
-    }
-  }
+export function registerBingoDemo(target) {
+  return registerExtension(target, BingoDemoExtension);
 }

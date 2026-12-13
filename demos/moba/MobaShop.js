@@ -1,4 +1,5 @@
 import { killer } from "../../index.js";
+import { registerExtension } from '../registerExtension.js';
 
 
 export class MobaShopExtension {
@@ -559,14 +560,6 @@ export class MobaShopExtension {
 
 }
 
-export function registerMobaShop(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(MobaShopExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(MobaShopExtension.prototype, key)
-      );
-    }
-  }
+export function registerMobaShop(target) {
+  return registerExtension(target, MobaShopExtension);
 }

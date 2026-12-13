@@ -1,6 +1,54 @@
 import { killer } from "../../index.js";
+import { registerExtension } from '../registerExtension.js';
 
 export class MobaGameExtension {
+  activateDemo({ camSelect } = {}) {
+    this.state.cameraMode = 0;
+    if (camSelect) camSelect.value = '0';
+    this.state.camRadius = 16.0;
+    this.state.camPitch = 1.05;
+    this.state.camYaw = 0.0;
+    this.state.camTarget[0] = 0.0;
+    this.state.camTarget[1] = 0.0;
+    this.state.camTarget[2] = 0.0;
+    this.updateFPSOverlays?.();
+    this.setShaderProgram(4);
+    this.log('Loaded Demo 09: MOBA Forest of Hollow Blood', 'info');
+    this.initMobaDemo();
+  }
+
+  updateDemo(dt) {
+    this.updateMobaGame(dt);
+  }
+
+  disposeDemo() {
+    this.leaveMobaParty?.();
+    if (this.mobaAudioElement) {
+      try {
+        this.mobaAudioElement.pause();
+        this.mobaAudioElement.src = '';
+        this.mobaAudioElement.load();
+      } catch (error) {}
+      this.mobaAudioElement = null;
+    }
+    if (this._mobaAudioCtx && this._mobaAudioCtx.state !== 'closed') {
+      try { this._mobaAudioCtx.suspend?.(); } catch (error) {}
+    }
+    if (this.mobaState) {
+      this.mobaState.playing = false;
+      for (const key of ['projectiles', 'creeps', 'players', 'lobbyHeroes', 'plants', 'vfxBursts', 'combatTexts']) {
+        if (Array.isArray(this.mobaState[key])) this.mobaState[key] = [];
+      }
+      this.mobaState.inventory = [null, null, null, null, null, null];
+    }
+    this.mobaState = null;
+    for (const id of ['moba-hud', 'moba-startup-modal', 'moba-startup-menu', 'moba-shop-modal']) {
+      const element = document.getElementById(id);
+      if (element) element.style.display = 'none';
+    }
+    document.getElementById('moba-respawn-overlay')?.classList.add('hidden');
+  }
+
   initMobaDemo() {
     this.log("🎮 Initializing MOBA Forest of Hollow Blood Simulation Layer...", "info");
 
@@ -2365,14 +2413,6 @@ export class MobaGameExtension {
 
 }
 
-export function registerMobaGame(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(MobaGameExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(MobaGameExtension.prototype, key)
-      );
-    }
-  }
+export function registerMobaGame(target) {
+  return registerExtension(target, MobaGameExtension);
 }

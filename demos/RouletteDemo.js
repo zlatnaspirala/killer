@@ -1,6 +1,58 @@
 import { killer } from "../index.js";
+import { registerExtension } from './registerExtension.js';
+import { getPhysicsWorkerUrl } from '../src/core/physicsWorkerUrl.js';
 
 export class RouletteDemoExtension {
+  activateDemo({ camSelect, isMobile } = {}) {
+    this.state.cameraMode = 0;
+    if (camSelect) camSelect.value = '0';
+    this.state.camRadius = isMobile ? 6.4 : 5.4;
+    this.state.camPitch = 0.76;
+    this.state.camYaw = 0.0;
+    this.state.camTarget[0] = 0.15;
+    this.state.camTarget[1] = 0.0;
+    this.state.camTarget[2] = 0.05;
+    this.updateFPSOverlays?.();
+    this.log('Loaded Demo 06: 3D Physics-Engine Roulette Wheel Showcase', 'info');
+    this.initRouletteDemo();
+  }
+
+  updateDemo(dt) {
+    this.updateRoulettePhysics(dt);
+  }
+
+  renderDemoScene(progInfo, timestamp) {
+    this.render3DRoulette(progInfo, timestamp);
+  }
+
+  disposeDemo() {
+    this.leaveRouletteMultiplayer?.();
+    if (this.rouletteTimerInterval) clearInterval(this.rouletteTimerInterval);
+    this.rouletteTimerInterval = null;
+    if (this.rouletteState) {
+      this.rouletteState.active = false;
+      this.rouletteState.spinning = false;
+      this.rouletteState.ball = null;
+      this.rouletteState.trail = [];
+    }
+    this.rouletteState = null;
+    this.rouletteChips = [];
+    this.rouletteActors?.forEach((actor) => { if (actor) actor.betTotal = 0; });
+
+    for (const id of ['roulette-overlay', 'roulette-banner', 'roulette-mobile-fab', 'roulette-desktop-show-btn']) {
+      const element = document.getElementById(id);
+      if (element) element.style.display = 'none';
+    }
+
+    if (this.gl) {
+      for (const key of ['rouletteTableTexture', 'rouletteWheelTexture', 'casinoFloorTexture']) {
+        if (!this[key]) continue;
+        try { this.gl.deleteTexture(this[key]); } catch (error) {}
+        this[key] = null;
+      }
+    }
+  }
+
   getRouletteNumberColor(num) {
     if (num === 0) return 'green';
     const reds = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -121,7 +173,7 @@ export class RouletteDemoExtension {
 
     // Spawn/seed Web Worker
     if (!this.physicsWorker) {
-      this.physicsWorker = new Worker('./physics-worker.js');
+      this.physicsWorker = new Worker(getPhysicsWorkerUrl());
       this.physicsWorker.onmessage = (e) => {
         const data = e.data;
         if (data && data.type === 'tickResult') {
@@ -3616,14 +3668,6 @@ export class RouletteDemoExtension {
   }
 }
 
-export function registerRouletteDemo(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(RouletteDemoExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(RouletteDemoExtension.prototype, key)
-      );
-    }
-  }
+export function registerRouletteDemo(target) {
+  return registerExtension(target, RouletteDemoExtension);
 }

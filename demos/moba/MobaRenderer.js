@@ -1,6 +1,11 @@
 import { killer } from "../../index.js";
+import { registerExtension } from '../registerExtension.js';
 
 export class MobaRendererExtension {
+  renderDemoScene(progInfo, timestamp) {
+    this.renderMobaScene(progInfo, timestamp);
+  }
+
   drawHeroSacredCircle(progInfo, heroName, team, pos, timestamp, isLocal = false) {
     if (!this.sacredHeroMeshes) return;
 
@@ -2734,14 +2739,6 @@ export class MobaRendererExtension {
 
 }
 
-export function registerMobaRenderer(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(MobaRendererExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(MobaRendererExtension.prototype, key)
-      );
-    }
-  }
+export function registerMobaRenderer(target) {
+  return registerExtension(target, MobaRendererExtension);
 }

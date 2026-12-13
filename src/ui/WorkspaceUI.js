@@ -1,7 +1,8 @@
 /** Project Workspace: Scene Hierarchy, Object Inspector, Materials, Post-Processing & Physics UI */
 import { FILAMENT_MATERIALS_CATALOG } from "../../maps/index.js";
+import { DEMO_SCENES } from '../app/DemoRegistry.js';
+import { getPhysicsWorkerUrl } from '../core/physicsWorkerUrl.js';
 import {
-  DEMO_SCENES,
   normalizeDemoId,
   isFpsDemo,
   isPbrPreviewDemo,
@@ -1546,10 +1547,7 @@ export class WorkspaceUIExtension {
 
     // Ensure background physics worker is initialized
     if (!this.physicsWorker) {
-      const workerUrl = typeof __KILLER_PHYSICS_WORKER_URL__ === 'undefined'
-        ? './physics-worker.js'
-        : __KILLER_PHYSICS_WORKER_URL__;
-      this.physicsWorker = new Worker(workerUrl);
+      this.physicsWorker = new Worker(getPhysicsWorkerUrl());
       this.physicsWorker.onmessage = (e) => {
         const data = e.data;
         if (data && data.type === 'tickResult' && typeof this.handlePhysicsWorkerTickResult === 'function') {

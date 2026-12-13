@@ -1,6 +1,34 @@
 import { killer } from "../index.js";
+import { registerExtension } from './registerExtension.js';
 
 export class SlidingPuzzleDemoExtension {
+  activateDemo({ camSelect } = {}) {
+    this.state.cameraMode = 0;
+    if (camSelect) camSelect.value = '0';
+    this.state.camRadius = 4.2;
+    this.state.camPitch = 0.0;
+    this.state.camYaw = 0.0;
+    this.state.camTarget[0] = 0.0;
+    this.state.camTarget[1] = 1.3;
+    this.state.camTarget[2] = 0.0;
+    this.updateFPSOverlays?.();
+    this.log('Loaded Demo 04: Dynamic 3D Sliding Puzzle & UV Splitter', 'info');
+    this.initSlidingPuzzleDemo();
+  }
+
+  renderDemoScene(progInfo, timestamp) {
+    this.render3DSlidingPuzzle(progInfo, timestamp);
+  }
+
+  disposeDemo() {
+    this.stopPuzzleWebcam?.();
+    this.puzzleState = null;
+    const overlay = document.getElementById('puzzle-overlay');
+    const banner = document.getElementById('puzzle-banner');
+    if (overlay) overlay.style.display = 'none';
+    if (banner) banner.style.display = 'none';
+  }
+
   initSlidingPuzzleDemo() {
     // Ensure high-quality PBR shader is selected so textures can be rendered
     this.state.activeShader = 0;
@@ -654,14 +682,6 @@ export class SlidingPuzzleDemoExtension {
 
 }
 
-export function registerSlidingPuzzleDemo(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(SlidingPuzzleDemoExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(SlidingPuzzleDemoExtension.prototype, key)
-      );
-    }
-  }
+export function registerSlidingPuzzleDemo(target) {
+  return registerExtension(target, SlidingPuzzleDemoExtension);
 }

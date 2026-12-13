@@ -29,7 +29,7 @@ Rather than mixing rendering, math, physics, asset loading, networking, UI overl
 ├── server.js                         # Production Node HTTP + WebSocket server (MOBA parties, Roulette backend, WebRTC signaling)
 ├── network.config.js                 # Client multiplayer & signaling transport configuration
 ├── vite.config.js                    # Vite config mounting api/backend-middleware.js
-├── build.js                          # Static production bundle copy script -> dist/
+├── build.js                          # Vite development and production build entry -> dist/
 ├── sw.js                             # Service Worker caching heavy .glb / .mp3 assets
 ├── api/
 │   └── backend-middleware.js         # Vite dev middleware (/api/health, /api/webrtc/signal, /api/matchmaking/lobby, /ws)
@@ -64,8 +64,10 @@ Rather than mixing rendering, math, physics, asset loading, networking, UI overl
 │       ├── MobaRenderer.js           # 3D lane rendering, spell VFX, minimap & health bars
 │       └── MobaGame.js               # MOBA party lobby, match lifecycle, HUD bindings & win conditions
 └── src/
+    ├── app/
+    │   └── DemoRegistry.js           # App demo catalog, lazy extension loaders & build targets
     ├── core/
-    │   ├── DemoRegistry.js           # Canonical demo IDs, labels, normalization & scene predicates
+    │   ├── DemoRegistry.js           # Core demo ID normalization & predicates
     │   ├── EngineApp.js              # Central WebGL2 render pipeline & subsystem coordinator
     │   ├── KillerEngine.js           # Platform tier detection & LOD policy
     │   ├── ProceduralGeometryFactory.js # MOBA forest layout & procedural mesh helpers
@@ -103,7 +105,7 @@ Rather than mixing rendering, math, physics, asset loading, networking, UI overl
 
 ## Included Interactive 3D Demos & Games
 
-Switch scenes anytime from the top **LIVE** dropdown (`src/core/DemoRegistry.js`):
+Switch workbench scenes from the top **LIVE** dropdown. Bingo and Slot Machine also have standalone pages and build targets:
 
 | ID | Scene | Highlighted Systems |
 | --- | --- | --- |
@@ -116,6 +118,9 @@ Switch scenes anytime from the top **LIVE** dropdown (`src/core/DemoRegistry.js`
 | `matrix` | **Metallic-Roughness Matrix** | PBR shader grid inspecting roughness & metallic steps |
 | `studio` | **Trefoil Knot Studio** | High-poly procedural torus/trefoil turntable with post-processing bloom |
 | `single` | **Single PBR Material Preview** | Interactive Cook-Torrance PBR, wireframe, normal visualizer & hologram inspector |
+| `bingo` | **3D Diamond Drum Bingo** | Physics-driven bingo drum and standalone game UI |
+| `slot_machine` | **3D Casino Slot Machine** | Three-reel slot game and standalone casino UI |
+| `glb_character` | **GLB Character & Collision** | Standalone character and collision workbench |
 
 ---
 
@@ -150,7 +155,7 @@ Open `http://localhost:3000/` in a modern WebGL 2.0 browser.
 - `npm run start` — Starts the production Node server (`server.js`).
 - `npm run build` / `npm run build:prod` — Bundles and minifies the MOBA app into `dist/`; JavaScript bundles use `.min.js` filenames.
 - `npm run build:dev` — Bundles the MOBA app without minification and includes source maps.
-- Add `-- --demo=pong` (or another supported demo) to either build command to select a demo, for example `npm run build:prod -- --demo=pong`.
+- Add `-- --demo=pong` (or another supported build target) to either build command to select a page, for example `npm run build:prod -- --demo=pong`.
 - `npm run lint` — Runs `node --check` syntax validation across all JavaScript modules in `src/`, `api/`, `maps/`, and root scripts.
 
 ---

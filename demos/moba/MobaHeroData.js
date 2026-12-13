@@ -1,4 +1,5 @@
 import { killer } from "../../index.js";
+import { registerExtension } from '../registerExtension.js';
 
 export class MobaHeroDataExtension {
   isHeroAlive() {
@@ -884,14 +885,6 @@ export class MobaHeroDataExtension {
 
 }
 
-export function registerMobaHeroData(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(MobaHeroDataExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(MobaHeroDataExtension.prototype, key)
-      );
-    }
-  }
+export function registerMobaHeroData(target) {
+  return registerExtension(target, MobaHeroDataExtension);
 }

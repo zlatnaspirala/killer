@@ -1,4 +1,5 @@
 import { killer } from "../../index.js";
+import { registerExtension } from '../registerExtension.js';
 
 
 export class MobaAudioExtension {
@@ -380,14 +381,6 @@ export class MobaAudioExtension {
 
 }
 
-export function registerMobaAudio(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(MobaAudioExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(MobaAudioExtension.prototype, key)
-      );
-    }
-  }
+export function registerMobaAudio(target) {
+  return registerExtension(target, MobaAudioExtension);
 }

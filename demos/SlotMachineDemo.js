@@ -1,6 +1,39 @@
 import { killer } from "../index.js";
+import { registerExtension } from './registerExtension.js';
 
 export class SlotMachineDemoExtension {
+  activateDemo({ camSelect, isMobile } = {}) {
+    this.state.cameraMode = 0;
+    if (camSelect) camSelect.value = '0';
+    this.state.camRadius = isMobile ? 6.2 : 5.4;
+    this.state.camPitch = 0.35;
+    this.state.camYaw = 0.0;
+    this.state.camTarget[0] = 0.0;
+    this.state.camTarget[1] = 0.9;
+    this.state.camTarget[2] = 0.0;
+    this.updateFPSOverlays?.();
+    this.initSlotMachineDemo();
+    this.showSlotMobileUI();
+  }
+
+  updateDemo(dt) {
+    this.updateSlotMachinePhysics(dt);
+  }
+
+  renderDemoScene(progInfo, timestamp) {
+    this.render3DSlotMachine(progInfo, timestamp);
+  }
+
+  disposeDemo() {
+    if (this.slotMachine?.autoSpinTimer) clearTimeout(this.slotMachine.autoSpinTimer);
+    if (this.slotMachine) this.slotMachine.autoSpin = false;
+    this.slotMachine = null;
+    for (const id of ['slot-machine-overlay', 'slot-machine-banner', 'slot-mobile-bar', 'slot-mobile-fab', 'slot-desktop-show-btn', 'slot-mobile-spin-fab']) {
+      const element = document.getElementById(id);
+      if (element) element.style.display = 'none';
+    }
+  }
+
   createDynamicReelTexture() {
     const gl = this.gl;
     if (!gl) return null;
@@ -1011,14 +1044,6 @@ export class SlotMachineDemoExtension {
 
 }
 
-export function registerSlotMachineDemo(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(SlotMachineDemoExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(SlotMachineDemoExtension.prototype, key)
-      );
-    }
-  }
+export function registerSlotMachineDemo(target) {
+  return registerExtension(target, SlotMachineDemoExtension);
 }

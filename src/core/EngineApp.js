@@ -54,7 +54,12 @@ import { registerInputController } from '../ui/InputController.js';
 import { registerWorkspaceUI } from '../ui/WorkspaceUI.js';
 
 export class EngineApp {
-  constructor() {
+  constructor({ installDemoExtension = null, loadDemoExtension = null } = {}) {
+    this.loadDemoExtension = loadDemoExtension;
+    this._demoExtensionCleanup = typeof installDemoExtension === 'function'
+      ? installDemoExtension(this)
+      : null;
+    this._demoSwitchVersion = 0;
     this.running = true;
     window.app = this;
     window.startFpsMatch = () => this.startFpsMatch();
@@ -405,7 +410,6 @@ export class EngineApp {
     this.initTextures();
     this.initPipeline();
     this.initMeshes();
-    this.initUI();
     this.bindEvents();
     this.initBackendInterconnection();
     this.initMobileJoystick();
@@ -505,67 +509,8 @@ export class EngineApp {
       this.state.camTarget[0] = 0; this.state.camTarget[1] = 0; this.state.camTarget[2] = 0;
       if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
       this.log("Loaded Single Object PBR Material Inspector", "info");
-    } else if (isSlidingPuzzleDemo(newDemo)) {
-      this.state.cameraMode = 0;
-      if (camSelect) camSelect.value = "0";
-      this.state.camRadius = 4.2;
-      this.state.camPitch = 0.0;
-      this.state.camYaw = 0.0;
-      this.state.camTarget[0] = 0.0;
-      this.state.camTarget[1] = 1.3;
-      this.state.camTarget[2] = 0.0;
-      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
-      this.log("Loaded Demo 04: Dynamic 3D Sliding Puzzle & UV Splitter", "info");
-      if (typeof this.initSlidingPuzzleDemo === 'function') this.initSlidingPuzzleDemo();
-    } else if (isPlinkoDemo(newDemo)) {
-      this.state.cameraMode = 0;
-      if (camSelect) camSelect.value = "0";
-      this.state.camRadius = isMobile ? 5.2 : 4.6;
-      this.state.camPitch = isMobile ? 0.08 : 0.1;
-      this.state.camYaw = 0.0;
-      this.state.camTarget[0] = 0.0;
-      this.state.camTarget[1] = 1.35;
-      this.state.camTarget[2] = 0.0;
-      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
-      this.log("Loaded Demo 05: 3D Plinko Cascade Showcase & Physics Engine", "info");
-      if (typeof this.initPlinkoDemo === 'function') this.initPlinkoDemo();
-    } else if (isRouletteDemo(newDemo)) {
-      this.state.cameraMode = 0;
-      if (camSelect) camSelect.value = "0";
-      this.state.camRadius = isMobile ? 6.4 : 5.4;
-      this.state.camPitch = 0.76;
-      this.state.camYaw = 0.0;
-      this.state.camTarget[0] = 0.15;
-      this.state.camTarget[1] = 0.0;
-      this.state.camTarget[2] = 0.05;
-      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
-      this.log("Loaded Demo 06: 3D Physics-Engine Roulette Wheel Showcase", "info");
-      if (typeof this.initRouletteDemo === 'function') this.initRouletteDemo();
-    } else if (isMobaDemo(newDemo)) {
-      this.state.cameraMode = 0;
-      if (camSelect) camSelect.value = "0";
-      this.state.camRadius = 16.0;
-      this.state.camPitch = 1.05;
-      this.state.camYaw = 0.0;
-      this.state.camTarget[0] = 0.0;
-      this.state.camTarget[1] = 0.0;
-      this.state.camTarget[2] = 0.0;
-      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
-      this.setShaderProgram(4);
-      this.log("Loaded Demo 09: MOBA Forest of Hollow Blood", "info");
-      if (typeof this.initMobaDemo === 'function') this.initMobaDemo();
-    } else if (isPongDemo(newDemo)) {
-      this.state.cameraMode = 0;
-      if (camSelect) camSelect.value = "0";
-      this.state.camRadius = isMobile ? 8.4 : 7.2;
-      this.state.camPitch = 0.88;
-      this.state.camYaw = 0.0;
-      this.state.camTarget[0] = 0.0;
-      this.state.camTarget[1] = 0.15;
-      this.state.camTarget[2] = 0.0;
-      if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
-      this.log("Loaded Demo 08: Retro 3D Arcade Pong Showcase", "info");
-      if (typeof this.initPongDemo === 'function') this.initPongDemo();
+    } else if (typeof this.activateDemo === 'function') {
+      this.activateDemo({ camSelect, isMobile });
     } else {
       this.log(`Loaded Demo: ${this.state.demoScene}`, "info");
     }
@@ -1524,12 +1469,6 @@ void main() {
     overlay.innerHTML = html;
   }
 
-  initUI() {
-    if (typeof this.initPongDOMEvents === 'function') {
-      this.initPongDOMEvents();
-    }
-  }
-
   bindEvents() {
     const canvasContainer = document.getElementById('canvas-container');
     if (!canvasContainer) return;
@@ -2089,15 +2028,36 @@ void main() {
     }
 
     if (demoSelect) {
-      demoSelect.addEventListener('change', (e) => {
+      demoSelect.addEventListener('change', async (e) => {
         const previousDemo = this.state.demoScene;
         const newDemo = normalizeDemoId(e.target.value);
-
-        this.destroyDemoMemory(previousDemo, newDemo);
+        const switchVersion = ++this._demoSwitchVersion;
 
         if (viewportDemoSelect && viewportDemoSelect.value !== newDemo) {
           viewportDemoSelect.value = newDemo;
         }
+
+        if (newDemo === previousDemo) return;
+
+        let installDemoExtension = null;
+        try {
+          installDemoExtension = await this.loadDemoExtension?.(newDemo);
+        } catch (error) {
+          if (switchVersion !== this._demoSwitchVersion) return;
+          demoSelect.value = previousDemo;
+          if (viewportDemoSelect) viewportDemoSelect.value = previousDemo;
+          this.log(`Could not load demo [${newDemo}]: ${error.message}`, 'error');
+          return;
+        }
+
+        if (switchVersion !== this._demoSwitchVersion) return;
+
+        this.destroyDemoMemory(previousDemo, newDemo);
+        this._demoExtensionCleanup?.();
+        this._demoExtensionCleanup = typeof installDemoExtension === 'function'
+          ? installDemoExtension(this)
+          : null;
+
         this.applyDemoInitialConfig(newDemo);
 
         if (this.speechAnnouncer) {
@@ -2429,22 +2389,14 @@ void main() {
     if (!oldDemo) return;
     this.log(`Purging and releasing demo memory for [${oldDemo}]...`, "info");
 
-    if (this.speechAnnouncer) {
-      this.speechAnnouncer.stop();
+    if (typeof this.disposeDemo === 'function') {
+      try { this.disposeDemo(); } catch (error) {
+        this.log(`Demo cleanup failed: ${error.message}`, 'warning');
+      }
     }
 
-    if (this.mobaAudioElement) {
-      try {
-        this.mobaAudioElement.pause();
-        this.mobaAudioElement.src = '';
-        this.mobaAudioElement.load();
-      } catch (e) {}
-      this.mobaAudioElement = null;
-    }
-    if (this._mobaAudioCtx && this._mobaAudioCtx.state !== 'closed') {
-      try {
-        this._mobaAudioCtx.suspend?.();
-      } catch (e) {}
+    if (this.speechAnnouncer) {
+      this.speechAnnouncer.stop();
     }
 
     if (this.synth && typeof this.synth.stopAll === 'function') {
@@ -2457,109 +2409,6 @@ void main() {
       } catch (e) {}
       this.physicsWorker = null;
       this._physicsWorkerTickPending = false;
-    }
-
-    if (typeof this.leaveRouletteMultiplayer === 'function') {
-      try { this.leaveRouletteMultiplayer(); } catch (e) {}
-    }
-    if (typeof this.leavePlinkoMultiplayer === 'function') {
-      try { this.leavePlinkoMultiplayer(); } catch (e) {}
-    }
-    if (typeof this.leaveMobaParty === 'function') {
-      try { this.leaveMobaParty(); } catch (e) {}
-    }
-    if (typeof this.leavePongMultiplayer === 'function') {
-      try { this.leavePongMultiplayer(); } catch (e) {}
-    }
-
-    if (this.mobaState || isMobaDemo(oldDemo)) {
-      if (this.mobaState) {
-        this.mobaState.playing = false;
-        this.mobaState.projectiles = [];
-        this.mobaState.creeps = [];
-        this.mobaState.players = [];
-        this.mobaState.lobbyHeroes = [];
-        this.mobaState.plants = [];
-        this.mobaState.vfxBursts = [];
-        this.mobaState.combatTexts = [];
-        this.mobaState.inventory = [null, null, null, null, null, null];
-        this.mobaState = null;
-      }
-      const mobaHud = document.getElementById('moba-hud');
-      if (mobaHud) mobaHud.style.display = 'none';
-      const mobaStartupModal = document.getElementById('moba-startup-modal');
-      if (mobaStartupModal) mobaStartupModal.style.display = 'none';
-      const mobaStartupMenu = document.getElementById('moba-startup-menu');
-      if (mobaStartupMenu) mobaStartupMenu.style.display = 'none';
-      const mobaShop = document.getElementById('moba-shop-modal');
-      if (mobaShop) mobaShop.style.display = 'none';
-      const mobaResp = document.getElementById('moba-respawn-overlay');
-      if (mobaResp) mobaResp.classList.add('hidden');
-    }
-
-    if (this.rouletteTimerInterval) {
-      clearInterval(this.rouletteTimerInterval);
-      this.rouletteTimerInterval = null;
-    }
-    if (this.rouletteState) {
-      this.rouletteState.active = false;
-      this.rouletteState.spinning = false;
-      this.rouletteState.ball = null;
-      this.rouletteState.trail = [];
-      this.rouletteState = null;
-    }
-    this.rouletteChips = [];
-    if (this.rouletteActors) {
-      this.rouletteActors.forEach(a => { if (a) a.betTotal = 0; });
-    }
-    const rOverlay = document.getElementById('roulette-overlay');
-    if (rOverlay) rOverlay.style.display = 'none';
-    const rBanner = document.getElementById('roulette-banner');
-    if (rBanner) rBanner.style.display = 'none';
-    const rFab = document.getElementById('roulette-mobile-fab');
-    if (rFab) rFab.style.display = 'none';
-    const rBtn = document.getElementById('roulette-desktop-show-btn');
-    if (rBtn) rBtn.style.display = 'none';
-
-    if (this.gl) {
-      if (this.rouletteTableTexture) {
-        try { this.gl.deleteTexture(this.rouletteTableTexture); } catch (e) {}
-        this.rouletteTableTexture = null;
-      }
-      if (this.rouletteWheelTexture) {
-        try { this.gl.deleteTexture(this.rouletteWheelTexture); } catch (e) {}
-        this.rouletteWheelTexture = null;
-      }
-      if (this.casinoFloorTexture) {
-        try { this.gl.deleteTexture(this.casinoFloorTexture); } catch (e) {}
-        this.casinoFloorTexture = null;
-      }
-    }
-
-    if (this.plinkoState) {
-      if (this.plinkoState.restoreTimeout) {
-        clearTimeout(this.plinkoState.restoreTimeout);
-        this.plinkoState.restoreTimeout = null;
-      }
-      this.plinkoState.balls = [];
-      this.plinkoState.particles = [];
-      this.plinkoState.shockwaveRings = [];
-      this.plinkoState.pegs = [];
-      this.plinkoState = null;
-    }
-    const plinkoOverlay = document.getElementById('plinko-overlay');
-    if (plinkoOverlay) plinkoOverlay.style.display = 'none';
-    const plinkoBanner = document.getElementById('plinko-banner');
-    if (plinkoBanner) plinkoBanner.style.display = 'none';
-
-    if (this.puzzleState) {
-      this.puzzleState = null;
-    }
-
-    if (this.pongState) {
-      this.pongState.active = false;
-      this.pongState.gameStarted = false;
-      this.pongState = null;
     }
 
     if (this.fpsAutoFireInterval) {
@@ -2741,7 +2590,7 @@ void main() {
       const aspect = width / (height || 1);
       Mat4.perspective(this.projMatrix, (45 * Math.PI) / 180, aspect, 0.1, 150.0);
 
-      const isStandaloneDemo = isRouletteDemo(ds) || isMoba || isPlinkoDemo(ds) || isPongDemo(ds) || isSlidingPuzzleDemo(ds);
+      const isStandaloneDemo = typeof this.renderDemoScene === 'function';
       const isFpsMode = (this.state.cameraMode === 3 || this.state.cameraMode === 1) && !isStandaloneDemo;
       const isFpsScene = isFpsDemo(ds) || (isFpsMode && !isStandaloneDemo);
 
@@ -2753,9 +2602,7 @@ void main() {
         this.tickNetworkSync(timestamp);
       }
 
-      if (isMoba && typeof this.updateMobaGame === 'function') {
-        this.updateMobaGame(dt);
-      }
+      if (typeof this.updateDemo === 'function') this.updateDemo(dt, timestamp);
 
       if (this.state.cameraMode === 0) {
         if (this.joystickState && this.joystickState.active && !isStandaloneDemo) {
@@ -3431,19 +3278,8 @@ void main() {
             }
           }
         }
-      } else if (isSlidingPuzzleDemo(ds)) {
-        if (typeof this.render3DSlidingPuzzle === 'function') this.render3DSlidingPuzzle(progInfo, timestamp);
-      } else if (isPlinkoDemo(ds)) {
-        if (typeof this.updatePlinkoPhysics === 'function') this.updatePlinkoPhysics(dt);
-        if (typeof this.render3DPlinko === 'function') this.render3DPlinko(progInfo, timestamp);
-      } else if (isRouletteDemo(ds)) {
-        if (typeof this.updateRoulettePhysics === 'function') this.updateRoulettePhysics(dt);
-        if (typeof this.render3DRoulette === 'function') this.render3DRoulette(progInfo, timestamp);
-      } else if (isPongDemo(ds)) {
-        if (typeof this.updatePongPhysics === 'function') this.updatePongPhysics(dt);
-        if (typeof this.render3DPong === 'function') this.render3DPong(progInfo, timestamp);
-      } else if (isMoba) {
-        if (typeof this.renderMobaScene === 'function') this.renderMobaScene(progInfo, timestamp);
+      } else if (typeof this.renderDemoScene === 'function') {
+        this.renderDemoScene(progInfo, timestamp, dt);
       } else {
         const mesh = this.meshBuffers[this.state.activeMesh];
         if (mesh) {

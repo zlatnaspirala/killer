@@ -2,18 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as viteBuild } from 'vite';
+import { DEMO_BUILD_TARGETS } from './src/app/DemoRegistry.js';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
-
-const DEMO_FILES_MAP = {
-  moba: 'moba.html',
-  pong: 'pong.html',
-  roulette: 'roulette.html',
-  plinko: 'plinko.html',
-  sliding_puzzle: 'sliding_puzzle.html',
-  fps_shooter: 'fps_shooter.html',
-};
 
 function parseArgs(args) {
   const options = { demo: 'moba', mode: 'production' };
@@ -42,8 +34,8 @@ function parseArgs(args) {
     ? 'development'
     : 'production';
 
-  if (!Object.hasOwn(DEMO_FILES_MAP, options.demo)) {
-    throw new Error(`Unknown demo "${options.demo}". Available: ${Object.keys(DEMO_FILES_MAP).join(', ')}`);
+  if (!Object.hasOwn(DEMO_BUILD_TARGETS, options.demo)) {
+    throw new Error(`Unknown demo "${options.demo}". Available: ${Object.keys(DEMO_BUILD_TARGETS).join(', ')}`);
   }
 
   return options;
@@ -56,7 +48,7 @@ function copyEntry(src, dest) {
 
 function copyStaticFiles(demo, mode) {
   const publicDir = path.join(ROOT_DIR, 'public');
-  const html = fs.readFileSync(path.join(publicDir, DEMO_FILES_MAP[demo]), 'utf8');
+  const html = fs.readFileSync(path.join(publicDir, DEMO_BUILD_TARGETS[demo]), 'utf8');
   const bundlePath = mode === 'production'
     ? './bundles/main.min.js'
     : './bundles/main.js';
@@ -78,7 +70,7 @@ function copyStaticFiles(demo, mode) {
 async function main() {
   const { demo, mode } = parseArgs(process.argv.slice(2));
   const isProduction = mode === 'production';
-  const htmlSource = path.join(ROOT_DIR, 'public', DEMO_FILES_MAP[demo]);
+  const htmlSource = path.join(ROOT_DIR, 'public', DEMO_BUILD_TARGETS[demo]);
 
   if (!fs.existsSync(htmlSource)) {
     throw new Error(`Missing per-demo HTML template: ${htmlSource}`);

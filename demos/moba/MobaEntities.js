@@ -1,4 +1,5 @@
 import { killer } from "../../index.js";
+import { registerExtension } from '../registerExtension.js';
 
 export class MobaEntitiesExtension {
   spawnMobaCreepWave() {
@@ -2077,14 +2078,6 @@ export class MobaEntitiesExtension {
 
 }
 
-export function registerMobaEntities(EngineApp) {
-  for (const key of Object.getOwnPropertyNames(MobaEntitiesExtension.prototype)) {
-    if (key !== "constructor") {
-      Object.defineProperty(
-        EngineApp.prototype,
-        key,
-        Object.getOwnPropertyDescriptor(MobaEntitiesExtension.prototype, key)
-      );
-    }
-  }
+export function registerMobaEntities(target) {
+  return registerExtension(target, MobaEntitiesExtension);
 }
