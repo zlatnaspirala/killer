@@ -143,7 +143,7 @@ export class PlinkoDemoExtension {
     if (plinkoOverlayEl) {
       plinkoOverlayEl.classList.add('mobile-minimized');
     }
-    if (plinkoFabEl && killer.isPlinkoDemo(this.state.demoScene)) {
+    if (plinkoFabEl && this.state.demoScene === 'plinko') {
       plinkoFabEl.style.display = 'flex';
     }
     if (this.plinkoState) {
@@ -227,7 +227,7 @@ export class PlinkoDemoExtension {
         } else if (!ps.autoDrop && ps.balls.length === 0 && this.isMobileDevice() && ps.autoHiddenOnMobile) {
           if (ps.restoreTimeout) clearTimeout(ps.restoreTimeout);
           ps.restoreTimeout = setTimeout(() => {
-            if (killer.isPlinkoDemo(this.state.demoScene) && ps.balls.length === 0 && !ps.autoDrop) {
+            if (this.state.demoScene === 'plinko' && ps.balls.length === 0 && !ps.autoDrop) {
               this.showPlinkoMobileUI();
             }
           }, 3000);
@@ -873,7 +873,7 @@ export class PlinkoDemoExtension {
     this._physicsWorkerTickPending = false;
 
     // 1. If currently in 3D Roulette Scene, process Roulette updates
-    if (killer.isRouletteDemo(this.state.demoScene) && this.rouletteState) {
+    if (this.state.demoScene === 'roulette' && this.rouletteState) {
       const rs = this.rouletteState;
       if (data.roulette) {
         rs.wheelAngle = data.roulette.wheelAngle;
@@ -1056,7 +1056,7 @@ export class PlinkoDemoExtension {
     if (ps.balls.length <= 1 && this.isMobileDevice() && ps.autoHiddenOnMobile && !ps.autoDrop) {
       if (ps.restoreTimeout) clearTimeout(ps.restoreTimeout);
       ps.restoreTimeout = setTimeout(() => {
-        if (killer.isPlinkoDemo(this.state.demoScene) && ps.balls.length === 0 && !ps.autoDrop) {
+        if (this.state.demoScene === 'plinko' && ps.balls.length === 0 && !ps.autoDrop) {
           this.showPlinkoMobileUI();
         }
       }, 3000);

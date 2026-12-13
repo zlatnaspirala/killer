@@ -20,25 +20,6 @@ import {
 } from './src/core/ProceduralGeometryFactory.js';
 import { SacredGeometryFactory } from './src/core/SacredGeometryFactory.js';
 
-// Demo Registry & Scene Predicates
-import {
-  DEFAULT_DEMO_ID,
-  DEMO_SCENES,
-  normalizeDemoId,
-  isMobaDemo,
-  isPongDemo,
-  isBingoDemo,
-  isRouletteDemo,
-  isPlinkoDemo,
-  isSlidingPuzzleDemo,
-  isSlotMachineDemo,
-  isFpsDemo,
-  isCharacterDemo,
-  isMatrixDemo,
-  isTrefoilStudioDemo,
-  isPbrPreviewDemo
-} from './src/core/DemoRegistry.js';
-
 // Networking
 import { NetworkManager, globalNetworkManager } from './src/net/NetworkManager.js';
 
@@ -109,23 +90,6 @@ const killerProps = {
   ProceduralForestLayoutEngine: () => ProceduralForestLayoutEngine,
   globalForestLayoutEngine: () => globalForestLayoutEngine,
   SacredGeometryFactory: () => SacredGeometryFactory,
-
-  // Demo Registry
-  DEFAULT_DEMO_ID: () => DEFAULT_DEMO_ID,
-  DEMO_SCENES: () => DEMO_SCENES,
-  normalizeDemoId: () => normalizeDemoId,
-  isMobaDemo: () => isMobaDemo,
-  isPongDemo: () => isPongDemo,
-  isBingoDemo: () => isBingoDemo,
-  isRouletteDemo: () => isRouletteDemo,
-  isPlinkoDemo: () => isPlinkoDemo,
-  isSlidingPuzzleDemo: () => isSlidingPuzzleDemo,
-  isSlotMachineDemo: () => isSlotMachineDemo,
-  isFpsDemo: () => isFpsDemo,
-  isCharacterDemo: () => isCharacterDemo,
-  isMatrixDemo: () => isMatrixDemo,
-  isTrefoilStudioDemo: () => isTrefoilStudioDemo,
-  isPbrPreviewDemo: () => isPbrPreviewDemo,
 
   // Networking
   NetworkManager: () => NetworkManager,

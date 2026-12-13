@@ -681,7 +681,7 @@ export class SlotMachineDemoExtension {
     if (sm.autoSpin && !anyReelSpinning && !sm.leverPulled && sm.autoSpinTimer === undefined) {
       sm.autoSpinTimer = setTimeout(() => {
         sm.autoSpinTimer = undefined;
-        if (killer.isSlotMachineDemo(this.state.demoScene)) {
+        if (this.state.demoScene === 'slot_machine') {
           this.pullSlotLever();
         }
       }, 1000);
@@ -701,7 +701,7 @@ export class SlotMachineDemoExtension {
       slotOverlayEl.classList.add('mobile-minimized');
     }
 
-    const isSlotMachine = killer.isSlotMachineDemo(this.state.demoScene);
+    const isSlotMachine = this.state.demoScene === 'slot_machine';
     if (isSlotMachine) {
       if (isMobile) {
         if (slotMobileBarEl) slotMobileBarEl.style.display = 'flex';

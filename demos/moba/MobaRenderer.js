@@ -5,7 +5,7 @@ export class MobaRendererExtension {
     if (!this.sacredHeroMeshes) return;
 
     // In MOBA only: Replace Erika's under foot sacred symbol with dynamic golden vortex spiral effect!
-    const isMoba = killer.isMobaDemo(this.state.demoScene);
+    const isMoba = this.state.demoScene === 'moba';
     if (heroName === 'Erika' && isMoba) {
       this.drawErikaSpiralEffect(progInfo, team, pos, timestamp, isLocal);
       return;

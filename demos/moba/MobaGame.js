@@ -440,7 +440,7 @@ export class MobaGameExtension {
     // Setup direct mouse and touch listener on Canvas for movement/attacks
     if (this._mobaCtxMenuHandler) this.canvas.removeEventListener('contextmenu', this._mobaCtxMenuHandler);
     this._mobaCtxMenuHandler = (e) => {
-      if (killer.isMobaDemo(this.state.demoScene)) {
+      if (this.state.demoScene === 'moba') {
         e.preventDefault();
       }
     };
@@ -909,15 +909,15 @@ export class MobaGameExtension {
 
   updateProjectTabs() {
     const ds = this.state.demoScene || '';
-    const isSlotMachine = killer.isSlotMachineDemo(ds);
-    const isSlidingPuzzle = killer.isSlidingPuzzleDemo(ds);
-    const isPlinko = killer.isPlinkoDemo(ds);
-    const isRoulette = killer.isRouletteDemo(ds);
-    const isBingo = killer.isBingoDemo(ds);
-    const isPong = killer.isPongDemo(ds);
+    const isSlotMachine = ds === 'slot_machine';
+    const isSlidingPuzzle = ds === 'sliding_puzzle';
+    const isPlinko = ds === 'plinko';
+    const isRoulette = ds === 'roulette';
+    const isBingo = ds === 'bingo';
+    const isPong = ds === 'pong';
     const isMinigames = isSlotMachine || isSlidingPuzzle || isPlinko || isRoulette || isBingo || isPong;
-    const isMoba = killer.isMobaDemo(ds);
-    const isFPS = (this.state.cameraMode === 3 || killer.isFpsDemo(ds)) && !isMinigames && !isMoba;
+    const isMoba = ds === 'moba';
+    const isFPS = (this.state.cameraMode === 3 || ds === 'fps_shooter') && !isMinigames && !isMoba;
 
     // The project page layout ALWAYS remains visible with proper flex column layout
     const projLayout = document.querySelector('.project-page-layout');

@@ -21,7 +21,7 @@ export class RouletteDemoExtension {
         rOverlayEl.style.display = 'none';
       }
     }
-    if (killer.isRouletteDemo(this.state.demoScene)) {
+    if (this.state.demoScene === 'roulette') {
       if (isMobile) {
         if (rFabEl) rFabEl.style.display = 'flex';
         if (rDesktopBtn) rDesktopBtn.style.display = 'none';
