@@ -748,13 +748,15 @@ wss.on('connection', (ws) => {
 
       if (parsed.event === 'lobby:join') {
         const p = parsed.payload || {};
+        const forcedTeam = (p.mode === 'multiplayer' || p.area === 'free-area') ? 'FFA' : (p.team || 'FFA');
         const existing = matchLobbyState.players.find(item => item.id === p.id);
         if (!existing) {
           matchLobbyState.players.push({
             id: p.id || 'player_' + Math.random().toString(36).substr(2, 5),
             name: p.name || 'Ranger',
-            skin: p.skin || 'Phantam',
-            team: p.team || 'Red',
+            skin: p.skin || 'Mutant',
+            team: forcedTeam,
+            mode: p.mode || 'multiplayer',
             isBot: false,
             ready: true,
             ping: Math.floor(15 + Math.random() * 20)
@@ -762,7 +764,8 @@ wss.on('connection', (ws) => {
         } else {
           existing.name = p.name || existing.name;
           existing.skin = p.skin || existing.skin;
-          existing.team = p.team || existing.team;
+          existing.team = forcedTeam;
+          existing.mode = p.mode || existing.mode;
         }
         broadcastLobbyState();
         return;

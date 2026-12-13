@@ -37,7 +37,8 @@ import {
   createSphere,
   createSkyDome,
   createRing,
-  createDisk
+  createDisk,
+  createPrism
 } from '../geometry/Primitives.js';
 import { parseOBJ } from '../geometry/ObjParser.js';
 import { RetroSoundSynth } from '../audio/RetroSoundSynth.js';
@@ -65,6 +66,7 @@ export class EngineApp {
     this.skyPulseTimer = 0.0;
     this.fpsFireOption = 'both'; // 'both' | 'dblclick' | 'click' | 'keys_only'
     this.fpsFireBtnMode = 'auto'; // 'auto' | 'always' | 'hidden'
+    this.fpsGameMode = 'single'; // 'single' | 'multiplayer' (Free-Area / FFA only)
     this.lastFpsTapTime = 0;
     this.lastFpsFireTime = 0;
     this.fpsAutoFireInterval = null;
@@ -384,6 +386,9 @@ export class EngineApp {
     this._hitNorm = [0, 1, 0];
     this._netPos = [0, 0, 0];
     this._netRot = [0, 0, 0];
+    this._projFwd = new Float32Array(3);
+    this._projRight = new Float32Array(3);
+    this._projUp = new Float32Array(3);
     this._colResult = { isGrounded: false };
     this._renderLoopBound = this.renderLoop.bind(this);
     this.containerEl = null;
@@ -437,11 +442,16 @@ export class EngineApp {
       this.state.camPos[2] = 5.0;
       this.state.camYaw = 0.0;
       this.state.camPitch = 0.0;
+      this.state.fpsSkyFX = 'minimal';
+      this.setShaderProgram(2); // Normal vector render (clean vertex normals)
+      if (typeof this.toggleSkyFX === 'function') this.toggleSkyFX('minimal');
+      if (typeof this.loadQuakeMap === 'function') this.loadQuakeMap(this.selectedFpsMap || 'q3dm17', true);
+      if (typeof this.loadGunGLB === 'function') this.loadGunGLB('/assets/models/guns/AK-47/gun.glb');
       if (typeof this.initFpsStartupMenu === 'function') this.initFpsStartupMenu();
       if (typeof this.sync3DBotsFromLobby === 'function') this.sync3DBotsFromLobby();
       if (typeof this.updateFPSOverlays === 'function') this.updateFPSOverlays();
       if (typeof this.showFpsStartupMenu === 'function') this.showFpsStartupMenu();
-      this.log("Loaded Demo 02: First-Person Shooter & Damage System", "info");
+      this.log("Loaded Demo 02: First-Person Shooter & Damage System (Normal Render + AK-47 + Prism Projectiles)", "info");
     } else if (isMatrixDemo(newDemo)) {
       this.state.cameraMode = 0;
       if (camSelect) camSelect.value = "0";
@@ -1095,11 +1105,13 @@ void main() {
       createRing(0.82, 1.0, 48),
       createDisk(1.0, 48),
       sphereLOD2Data,
-      createPyramid(1.0, 1.0)
+      createPyramid(1.0, 1.0),
+      createPrism(0.7, 2.2)
     ];
 
     this.meshBuffers = this.rawMeshes.map(data => this.buildMeshBuffer(data));
     this.meshBuffers[0] = this.sphereLODs[0];
+    this.prismMesh = this.meshBuffers[10];
 
     this.skyDomeData = createSkyDome(1.0, 64, 64);
     this.skyMesh = this.buildMeshBuffer(this.skyDomeData);
@@ -1107,6 +1119,7 @@ void main() {
     this.updateHUDStats();
     this.initProceduralForestMeshes();
     this.loadSoldierGLB('/assets/models/character2/monster.glb');
+    this.loadGunGLB('/assets/models/guns/AK-47/gun.glb');
   }
 
   initProceduralForestMeshes() {
@@ -1521,7 +1534,9 @@ void main() {
 
       const crosshairEl = document.getElementById('fps-crosshair-overlay');
       const bannerEl = document.getElementById('fps-pointerlock-banner');
+      const playerHudEl = document.getElementById('fps-player-hud');
       const weaponHudEl = document.getElementById('fps-weapon-hud');
+      const gameplayHubEl = document.getElementById('fps-gameplay-hub');
       const fpHelp = document.getElementById('fp-help');
 
       const puzzleOverlayEl = document.getElementById('puzzle-overlay');
@@ -1544,7 +1559,9 @@ void main() {
           }
         }
       }
-      if (weaponHudEl) weaponHudEl.style.display = 'none';
+      if (playerHudEl) playerHudEl.style.display = isFPS ? 'flex' : 'none';
+      if (weaponHudEl) weaponHudEl.style.display = isFPS ? 'flex' : 'none';
+      if (gameplayHubEl) gameplayHubEl.style.display = isFPS ? 'flex' : 'none';
       if (fpHelp) fpHelp.style.display = (this.state.cameraMode !== 0 && !isSlidingPuzzle && !isPlinko && !isRoulette && !isPong) ? 'block' : 'none';
 
       if (puzzleOverlayEl) puzzleOverlayEl.style.display = isSlidingPuzzle ? 'flex' : 'none';
@@ -1661,12 +1678,16 @@ void main() {
     document.addEventListener('pointerlockchange', () => {
       const isLocked = document.pointerLockElement === this.canvas || document.pointerLockElement === canvasContainer;
       const banner = document.getElementById('fps-pointerlock-banner');
+      const bannerText = document.getElementById('fps-banner-text');
       if (banner) {
+        if (bannerText) {
+          bannerText.innerHTML = isLocked
+            ? `🎯 <b>Pointer Locked</b> &bull; Direct Mouse-Look &bull; <b>ESC</b> unlock &bull; <b>Click / [E]</b> Shoot`
+            : `🎯 <b>FPS Arena</b>: Click / Tap to Shoot &bull; [E] Fire &bull; <b>ESC</b> Menu`;
+        }
         if (isLocked) {
-          banner.innerHTML = `<span>🎯 <b>Pointer Locked</b> &bull; Direct Mouse-Look active &bull; Press <b>ESC</b> to unlock &bull; <b>L-Click / Dbl-Click / [E]</b> to Shoot &bull; <b>Space</b> to Jump</span>`;
           banner.classList.add('locked');
         } else {
-          banner.innerHTML = `<span>🎯 <b>FPS Shooter Active</b>: Click, Double-Click / Touch / Tap to Shoot &bull; Key [E] or [Enter] &bull; Press <b>ESC</b> for Menu</span>`;
           banner.classList.remove('locked');
         }
         showBannerTemporarily(banner);
@@ -2579,6 +2600,42 @@ void main() {
     }
   }
 
+  buildPrismVelocityMatrix(pos, vel, radius = 0.20) {
+    let vx = vel ? vel[0] : 0;
+    let vy = vel ? vel[1] : 0;
+    let vz = vel ? vel[2] : -1;
+    let len = Math.hypot(vx, vy, vz);
+    if (len < 1e-5) {
+      vx = 0; vy = 0; vz = -1; len = 1;
+    }
+    const fx = vx / len, fy = vy / len, fz = vz / len;
+
+    // Choose non-collinear world up
+    const uxRef = Math.abs(fy) > 0.94 ? 1 : 0;
+    const uyRef = Math.abs(fy) > 0.94 ? 0 : 1;
+    const uzRef = 0;
+
+    // right = normalize(cross(worldUp, fwd))
+    let rx = uyRef * fz - uzRef * fy;
+    let ry = uzRef * fx - uxRef * fz;
+    let rz = uxRef * fy - uyRef * fx;
+    const rLen = Math.hypot(rx, ry, rz) || 1;
+    rx /= rLen; ry /= rLen; rz /= rLen;
+
+    // up = cross(fwd, right)
+    const ux = fy * rz - fz * ry;
+    const uy = fz * rx - fx * rz;
+    const uz = fx * ry - fy * rx;
+
+    const xyScale = radius * 0.72;
+    const zScale = radius * 1.15;
+
+    this.instanceMatrix[0] = rx * xyScale; this.instanceMatrix[1] = ry * xyScale; this.instanceMatrix[2] = rz * xyScale; this.instanceMatrix[3] = 0;
+    this.instanceMatrix[4] = ux * xyScale; this.instanceMatrix[5] = uy * xyScale; this.instanceMatrix[6] = uz * xyScale; this.instanceMatrix[7] = 0;
+    this.instanceMatrix[8] = fx * zScale;  this.instanceMatrix[9] = fy * zScale;  this.instanceMatrix[10] = fz * zScale; this.instanceMatrix[11] = 0;
+    this.instanceMatrix[12] = pos[0];      this.instanceMatrix[13] = pos[1];      this.instanceMatrix[14] = pos[2];      this.instanceMatrix[15] = 1;
+  }
+
   renderLoop(timestamp) {
     if (this.running === false) return;
     try {
@@ -2618,8 +2675,10 @@ void main() {
       const height = this.canvas.height;
 
       const isMobaCheap = isMoba && Boolean(this.state.fpsCheapMaterial);
+      const isNormalsRender = (this.state.activeShader === 2);
       const usePostProc = Boolean(
         !isMobaCheap &&
+        !isNormalsRender &&
         this.sceneFbo &&
         this.postProcProg &&
         this.postProcProg.prog &&
@@ -2640,6 +2699,8 @@ void main() {
         gl.clearColor(0.0, 0.0, 0.0, 1.0);
       } else if (isMoba) {
         gl.clearColor(0.005, 0.007, 0.012, 1.0);
+      } else if (isFpsDemo(ds) && (isNormalsRender || this.state.fpsSkyFX === 'minimal')) {
+        gl.clearColor(0.055, 0.065, 0.08, 1.0);
       } else {
         gl.clearColor(0.04, 0.05, 0.07, 1.0);
       }
@@ -2896,9 +2957,12 @@ void main() {
         const sphereMesh = this.meshBuffers[0];
         const icosaMesh = this.meshBuffers[4];
         const pyramidMesh = this.meshBuffers[9];
+        const prismMesh = this.prismMesh || this.meshBuffers[10] || pyramidMesh;
 
-        this.renderSkyDome(gl, this.viewProjMatrix, this.state.camPos, timestamp);
-        gl.useProgram(progInfo.prog);
+        if (this.state.fpsSkyFX && this.state.fpsSkyFX !== 'minimal') {
+          this.renderSkyDome(gl, this.viewProjMatrix, this.state.camPos, timestamp);
+          gl.useProgram(progInfo.prog);
+        }
 
         const numSceneEnts = this.sceneEntities ? this.sceneEntities.length : 0;
         for (let i = 0; i < numSceneEnts; i++) {
@@ -3007,18 +3071,15 @@ void main() {
           gl.drawElements(gl.TRIANGLES, meshToDraw.indexCount, gl.UNSIGNED_SHORT, 0);
         }
 
-        if (sphereMesh && this.projectilePool) {
-          gl.bindVertexArray(sphereMesh.vao);
+        if (prismMesh && this.projectilePool) {
+          gl.bindVertexArray(prismMesh.vao);
           const numProj = this.projectilePool.length;
           for (let pi = 0; pi < numProj; pi++) {
             const p = this.projectilePool[pi];
             if (!p.active) continue;
 
-            const r = p.radius || 0.18;
-            this.instanceMatrix[0] = r; this.instanceMatrix[1] = 0; this.instanceMatrix[2] = 0; this.instanceMatrix[3] = 0;
-            this.instanceMatrix[4] = 0; this.instanceMatrix[5] = r; this.instanceMatrix[6] = 0; this.instanceMatrix[7] = 0;
-            this.instanceMatrix[8] = 0; this.instanceMatrix[9] = 0; this.instanceMatrix[10] = r; this.instanceMatrix[11] = 0;
-            this.instanceMatrix[12] = p.pos[0]; this.instanceMatrix[13] = p.pos[1]; this.instanceMatrix[14] = p.pos[2]; this.instanceMatrix[15] = 1;
+            const r = p.radius || 0.20;
+            this.buildPrismVelocityMatrix(p.pos, p.velocity, r);
 
             Mat4.normalFromMat4(this.normalMatrix, this.instanceMatrix);
             gl.uniformMatrix4fv(progInfo.uModel, false, this.instanceMatrix);
@@ -3030,7 +3091,7 @@ void main() {
             if (progInfo.uNoiseScale) gl.uniform1f(progInfo.uNoiseScale, 1.0);
             if (progInfo.uClearCoat) gl.uniform1f(progInfo.uClearCoat, 0.0);
             if (progInfo.uBumpStrength) gl.uniform1f(progInfo.uBumpStrength, 0.0);
-            gl.drawElements(gl.TRIANGLES, sphereMesh.indexCount, gl.UNSIGNED_SHORT, 0);
+            gl.drawElements(gl.TRIANGLES, prismMesh.indexCount, prismMesh.indexType || gl.UNSIGNED_SHORT, 0);
           }
         }
 
@@ -3095,17 +3156,33 @@ void main() {
           }
         }
 
-        if (this.botProjectilePool && sphereMesh) {
-          gl.bindVertexArray(sphereMesh.vao);
+        if (this.fpsGameMode === 'multiplayer' && this.remotePlayers && this.remotePlayers.size > 0 && cubeMesh) {
+          const nowTs = performance.now();
+          for (const [peerId, peer] of this.remotePlayers.entries()) {
+            if (peerId === this.net?.localPlayerId) continue;
+            if (!peer.pos || (nowTs - (peer.lastUpdate || 0) > 12000)) {
+              this.remotePlayers.delete(peerId);
+              continue;
+            }
+            const peerYaw = (peer.rot && peer.rot[1]) || 0;
+            const peerPitch = (peer.rot && peer.rot[2]) || 0;
+            const pCol = [0.2, 0.85, 0.95];
+            if (this.soldierMesh) {
+              this.drawBotMeshPart(progInfo, this.soldierMesh, peer.pos, peerYaw, 0, 0, 0, 1.0, 1.0, 1.0, pCol, 0.3, 0.2, 3, 0.1, peerPitch);
+            } else {
+              this.drawBotMeshPart(progInfo, cubeMesh, peer.pos, peerYaw, 0, 1.0, 0, 0.55, 1.6, 0.45, pCol, 0.3, 0.4, 3, 0.1, peerPitch);
+            }
+          }
+        }
+
+        if (this.botProjectilePool && prismMesh) {
+          gl.bindVertexArray(prismMesh.vao);
           const numBotProj = this.botProjectilePool.length;
           for (let bpi = 0; bpi < numBotProj; bpi++) {
             const bp = this.botProjectilePool[bpi];
             if (!bp.active) continue;
             const r = bp.radius || 0.22;
-            this.instanceMatrix[0] = r; this.instanceMatrix[1] = 0; this.instanceMatrix[2] = 0; this.instanceMatrix[3] = 0;
-            this.instanceMatrix[4] = 0; this.instanceMatrix[5] = r; this.instanceMatrix[6] = 0; this.instanceMatrix[7] = 0;
-            this.instanceMatrix[8] = 0; this.instanceMatrix[9] = 0; this.instanceMatrix[10] = r; this.instanceMatrix[11] = 0;
-            this.instanceMatrix[12] = bp.pos[0]; this.instanceMatrix[13] = bp.pos[1]; this.instanceMatrix[14] = bp.pos[2]; this.instanceMatrix[15] = 1;
+            this.buildPrismVelocityMatrix(bp.pos, bp.velocity, r);
 
             Mat4.normalFromMat4(this.normalMatrix, this.instanceMatrix);
             gl.uniformMatrix4fv(progInfo.uModel, false, this.instanceMatrix);
@@ -3117,7 +3194,7 @@ void main() {
             if (progInfo.uNoiseScale) gl.uniform1f(progInfo.uNoiseScale, 1.0);
             if (progInfo.uClearCoat) gl.uniform1f(progInfo.uClearCoat, 0.0);
             if (progInfo.uBumpStrength) gl.uniform1f(progInfo.uBumpStrength, 0.0);
-            gl.drawElements(gl.TRIANGLES, sphereMesh.indexCount, gl.UNSIGNED_SHORT, 0);
+            gl.drawElements(gl.TRIANGLES, prismMesh.indexCount, prismMesh.indexType || gl.UNSIGNED_SHORT, 0);
           }
         }
 
@@ -3233,25 +3310,25 @@ void main() {
           this._cUp[1] = cR[2] * cF[0] - cR[0] * cF[2];
           this._cUp[2] = cR[0] * cF[1] - cR[1] * cF[0];
 
-          const forwardDist = 0.42 - recoil * 0.05;
-          const rightDist = 0.17 + bobX;
-          const upDist = -0.13 + bobY + recoil * 0.015;
+          const forwardDist = 0.48 - recoil * 0.055;
+          const rightDist = 0.22 + bobX;
+          const upDist = -0.18 + bobY + recoil * 0.015;
 
           this._gunAnchor[0] = this.state.camPos[0] + cF[0] * forwardDist + cR[0] * rightDist + this._cUp[0] * upDist;
           this._gunAnchor[1] = this.state.camPos[1] + cF[1] * forwardDist + cR[1] * rightDist + this._cUp[1] * upDist;
           this._gunAnchor[2] = this.state.camPos[2] + cF[2] * forwardDist + cR[2] * rightDist + this._cUp[2] * upDist;
 
-          const wColor = this.weaponConfig ? this.weaponConfig.color : [0.06, 0.85, 0.95];
+          if (this.gunMesh) {
+            this.drawGunPart(progInfo, this.gunMesh, this._gunAnchor, cF, cR, this._cUp, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, [0.85, 0.85, 0.88], 0.35, 0.75, 0, 1.0, 0.0, 0.0);
+          } else {
+            const wColor = this.weaponConfig ? this.weaponConfig.color : [0.06, 0.85, 0.95];
+            this.drawGunPart(progInfo, cubeMesh, this._gunAnchor, cF, cR, this._cUp, 0.0, 0.0, 0.0, 0.065, 0.075, 0.22, [0.12, 0.14, 0.18], 0.30, 0.85, 5, 45.0, 0.9, 1.6);
+            this.drawGunPart(progInfo, cubeMesh, this._gunAnchor, cF, cR, this._cUp, 0.14, 0.0, 0.015, 0.045, 0.045, 0.16, wColor, 0.20, 0.95, 3, 35.0, 0.0, 1.4);
+          }
 
-          this.drawGunPart(progInfo, cubeMesh, this._gunAnchor, cF, cR, this._cUp, 0.0, 0.0, 0.0, 0.065, 0.075, 0.22, [0.12, 0.14, 0.18], 0.30, 0.85, 5, 45.0, 0.9, 1.6);
-          this.drawGunPart(progInfo, cubeMesh, this._gunAnchor, cF, cR, this._cUp, -0.05, 0.0, -0.065, 0.045, 0.08, 0.05, [0.08, 0.09, 0.12], 0.60, 0.20, 14, 28.0, 0.1, 1.8);
-          this.drawGunPart(progInfo, cubeMesh, this._gunAnchor, cF, cR, this._cUp, 0.14, 0.0, 0.015, 0.045, 0.045, 0.16, [0.18, 0.22, 0.28], 0.20, 0.95, 3, 35.0, 0.0, 1.4);
-          this.drawGunPart(progInfo, cubeMesh, this._gunAnchor, cF, cR, this._cUp, 0.02, 0.0, 0.028, 0.035, 0.035, 0.12, wColor, 0.05, 0.95, 12, 1.0, 0.0, 0.0);
-          this.drawGunPart(progInfo, cubeMesh, this._gunAnchor, cF, cR, this._cUp, 0.23, 0.0, 0.015, 0.055, 0.055, 0.04, [0.30, 0.32, 0.38], 0.15, 0.95, 3, 35.0, 0.0, 1.2);
-
-          if (mFlash > 0.05) {
-            const flashScale = 0.08 * mFlash;
-            this.drawGunPart(progInfo, sphereMesh, this._gunAnchor, cF, cR, this._cUp, 0.28, 0.0, 0.015, flashScale, flashScale, flashScale, [1.0, 0.95, 0.6], 0.0, 1.0, 12, 1.0, 0.0, 0.0);
+          if (mFlash > 0.05 && (prismMesh || sphereMesh)) {
+            const flashScale = 0.075 * mFlash;
+            this.drawGunPart(progInfo, prismMesh || sphereMesh, this._gunAnchor, cF, cR, this._cUp, 0.42, 0.0, 0.035, flashScale, flashScale, flashScale * 1.4, [1.0, 0.9, 0.5], 0.0, 1.0, 12, 1.0, 0.0, 0.0);
           }
         }
       } else if (isMatrixDemo(ds)) {
@@ -3510,6 +3587,16 @@ void main() {
               isFocused: bot.team === 'Red'
             });
           }
+        }
+      }
+      if (this.fpsGameMode === 'multiplayer' && this.remotePlayers) {
+        for (const [peerId, peer] of this.remotePlayers.entries()) {
+          if (peerId === this.net?.localPlayerId || !peer.pos) continue;
+          items.push({
+            pos: [peer.pos[0], peer.pos[1] + 2.1, peer.pos[2]],
+            text: `[FFA] ${peer.alias || peerId}`,
+            isFocused: true
+          });
         }
       }
       if (this.itemPickups) {

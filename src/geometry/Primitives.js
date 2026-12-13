@@ -387,3 +387,60 @@ export function createHorizontalCylinder(radius = 1.0, height = 1.0, segments = 
     indices
   };
 }
+
+export function createPrism(radius = 0.7, length = 2.2) {
+  const halfL = length * 0.5;
+  const r = radius;
+  const xOff = r * 0.8660254;
+  const yLow = -r * 0.5;
+
+  // Equilateral triangle cross-section in XY plane, extruded along Z (-halfL to +halfL)
+  const v0f = [0.0, r, halfL];
+  const v1f = [-xOff, yLow, halfL];
+  const v2f = [xOff, yLow, halfL];
+
+  const v0b = [0.0, r, -halfL];
+  const v1b = [-xOff, yLow, -halfL];
+  const v2b = [xOff, yLow, -halfL];
+
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const barys = [];
+  const indices = [];
+
+  const addTri = (a, b, c, uvA = [0, 0], uvB = [1, 0], uvC = [0.5, 1]) => {
+    const idx = positions.length / 3;
+    positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+
+    const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2];
+    const acx = c[0] - a[0], acy = c[1] - a[1], acz = c[2] - a[2];
+    let nx = aby * acz - abz * acy;
+    let ny = abz * acx - abx * acz;
+    let nz = abx * acy - aby * acx;
+    const len = Math.hypot(nx, ny, nz) || 1.0;
+    nx /= len; ny /= len; nz /= len;
+
+    normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    uvs.push(uvA[0], uvA[1], uvB[0], uvB[1], uvC[0], uvC[1]);
+    barys.push(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    indices.push(idx, idx + 1, idx + 2);
+  };
+
+  // Front (+Z) and Back (-Z) triangular end caps
+  addTri(v0f, v1f, v2f, [0.5, 1], [0, 0], [1, 0]);
+  addTri(v0b, v2b, v1b, [0.5, 1], [1, 0], [0, 0]);
+
+  // 3 rectangular side faces (2 triangles each, CCW outward)
+  addTri(v0f, v0b, v1b, [0, 1], [0, 0], [1, 0]);
+  addTri(v0f, v1b, v1f, [0, 1], [1, 0], [1, 1]);
+
+  addTri(v1f, v1b, v2b, [0, 1], [0, 0], [1, 0]);
+  addTri(v1f, v2b, v2f, [0, 1], [1, 0], [1, 1]);
+
+  addTri(v2f, v2b, v0b, [0, 1], [0, 0], [1, 0]);
+  addTri(v2f, v0b, v0f, [0, 1], [1, 0], [1, 1]);
+
+  return { name: "Prism", positions, normals, uvs, barys, indices };
+}
+

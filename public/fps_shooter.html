@@ -53,14 +53,23 @@
               <span class="fire-text">SHOOT</span>
             </button>
 
+            <!-- FPS Gameplay HUB Top-Left Bar -->
+            <div class="fps-gameplay-hub" id="fps-gameplay-hub" style="display: none;">
+              <span class="fps-hub-mode-tag" id="fps-hub-mode-tag">SINGLE PLAYER</span>
+              <span class="fps-hub-stat" id="fps-hub-combatants">🤖 2 Bots</span>
+              <span class="fps-hub-stat" id="fps-hub-dmg">💥 0 DMG</span>
+              <button class="fps-hub-btn" id="btn-fps-hub-render" title="Cycle Render Mode (Normal / Cheap / PBR)">📐 Normal</button>
+              <button class="fps-hub-btn" id="btn-fps-hub-menu" onclick="if (window.showFpsStartupMenu) window.showFpsStartupMenu(); else if (window.app && window.app.showFpsStartupMenu) window.app.showFpsStartupMenu();">🎮 HUB Menu</button>
+            </div>
+
             <!-- FPS Shooter Pointer Lock Prompt / Banner -->
             <div class="fps-pointerlock-banner" id="fps-pointerlock-banner" style="display: none;">
               <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; flex-wrap: wrap; gap: 8px;">
-                <span id="fps-banner-text">🎯 <b>FPS Shooter Active</b>: Click / Double-Click / Touch / Tap to Shoot &bull; [E] or [Enter] &bull; Press <b>ESC</b> for Menu</span>
+                <span id="fps-banner-text">🎯 <b>FPS Arena</b>: Click / Tap to Shoot &bull; [E] Fire &bull; <b>ESC</b> Menu</span>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                  <button id="btn-fps-sky-fx-toggle" class="btn-action" style="background: rgba(14, 165, 233, 0.25); border: 1px solid #0ea5e9; color: #38bdf8; padding: 4px 10px; font-weight: bold; border-radius: 6px; cursor: pointer; white-space: nowrap;" title="Cycle Sky Atmosphere &amp; Crazy FX">🌌 Sky FX: Crazy</button>
-                  <button id="btn-fps-cheap-mat-toggle" class="btn-action" style="background: rgba(16, 185, 129, 0.25); border: 1px solid #10b981; color: #34d399; padding: 4px 10px; font-weight: bold; border-radius: 6px; cursor: pointer; white-space: nowrap;" title="Toggle Cheap Low-Cost Material for Mobile 60-120 FPS">⚡ Cheap Mat: ON (Mobile 60+ FPS)</button>
-                  <button id="btn-open-fps-menu" class="btn-action" style="background: rgba(6, 182, 212, 0.25); border: 1px solid #06b6d4; color: #38bdf8; padding: 4px 10px; font-weight: bold; border-radius: 6px; cursor: pointer; white-space: nowrap;" onclick="if (window.showFpsStartupMenu) window.showFpsStartupMenu(); else if (window.app &amp;&amp; window.app.showFpsStartupMenu) window.app.showFpsStartupMenu();">🎮 Arena Menu</button>
+                  <button id="btn-fps-sky-fx-toggle" class="btn-action" style="background: rgba(148, 163, 184, 0.2); border: 1px solid #64748b; color: #cbd5e1; padding: 4px 10px; font-weight: bold; border-radius: 6px; cursor: pointer; white-space: nowrap;" title="Cycle Sky Backdrop">🌑 Sky: Neutral</button>
+                  <button id="btn-fps-cheap-mat-toggle" class="btn-action" style="background: rgba(56, 189, 248, 0.2); border: 1px solid #38bdf8; color: #38bdf8; padding: 4px 10px; font-weight: bold; border-radius: 6px; cursor: pointer; white-space: nowrap;" title="Cycle Render Mode (Normal / Cheap / PBR)">📐 Render: Normal</button>
+                  <button id="btn-open-fps-menu" class="btn-action" style="background: rgba(6, 182, 212, 0.25); border: 1px solid #06b6d4; color: #38bdf8; padding: 4px 10px; font-weight: bold; border-radius: 6px; cursor: pointer; white-space: nowrap;" onclick="if (window.showFpsStartupMenu) window.showFpsStartupMenu(); else if (window.app &amp;&amp; window.app.showFpsStartupMenu) window.app.showFpsStartupMenu();">🎮 HUB Menu</button>
                 </div>
               </div>
             </div>
@@ -71,9 +80,9 @@
                 <!-- Header Banner -->
                 <div class="fps-menu-header">
                   <div class="fps-menu-title-group">
-                    <span class="fps-badge-tag">DEMO 02 &bull; WEBGL2 JS ENGINE</span>
-                    <h2 class="fps-menu-title">⚡ QUAKE ARENA FPS &amp; LOBBY</h2>
-                    <p class="fps-menu-sub">Fast-Paced Arena Combat &bull; Modular JS Kinematics &bull; WebRTC / WS Synchronization</p>
+                    <span class="fps-badge-tag">FPS GAMEPLAY HUB &bull; WEBGL2 JS ENGINE</span>
+                    <h2 class="fps-menu-title">🔫 QUAKE ARENA FPS HUB</h2>
+                    <p class="fps-menu-sub">AK-47 Viewmodel &bull; Normal-Shaded Geometry &bull; Single Player or Multiplayer Free-Area (FFA)</p>
                   </div>
                   <button class="fps-menu-close-btn" id="btn-close-fps-menu" title="Close Menu (Return to Arena)" onclick="if (window.hideFpsStartupMenu) window.hideFpsStartupMenu(); else if (window.app &amp;&amp; window.app.hideFpsStartupMenu) window.app.hideFpsStartupMenu();">✕</button>
                 </div>
@@ -82,6 +91,20 @@
                 <div class="fps-menu-grid">
                   <!-- Column 1: Match & Arena Settings -->
                   <div class="fps-menu-col">
+                    <div class="fps-menu-section">
+                      <h3 class="fps-section-heading">🕹️ Gameplay Mode</h3>
+                      <div class="fps-mode-selector" id="fps-mode-selector">
+                        <button type="button" class="fps-mode-card active" data-fps-mode="single">
+                          <span class="fps-mode-card-title">🎯 Single Player</span>
+                          <span class="fps-mode-card-sub">Solo Arena vs AI Combat Bots &amp; Targets</span>
+                        </button>
+                        <button type="button" class="fps-mode-card" data-fps-mode="multiplayer">
+                          <span class="fps-mode-card-title">🌐 Multiplayer (Free-Area)</span>
+                          <span class="fps-mode-card-sub">Online PvP • Free For All Only</span>
+                        </button>
+                      </div>
+                    </div>
+
                     <div class="fps-menu-section">
                       <h3 class="fps-section-heading">🗺️ Select Arena Map</h3>
                       <div class="fps-map-grid" id="fps-map-select-grid">
@@ -128,8 +151,9 @@
                           <select id="fps-player-team" class="fps-select">
                             <option value="Red" selected>🔴 Red Team</option>
                             <option value="Blue">🔵 Blue Team</option>
-                            <option value="FFA">⚔️ Free For All</option>
+                            <option value="FFA">⚔️ Free For All (Free-Area)</option>
                           </select>
+                          <span id="fps-ffa-lock-note" class="fps-ffa-lock-pill" style="display: none;">Free-Area (Free For All) Only in Multiplayer</span>
                         </div>
                       </div>
 
@@ -168,22 +192,24 @@
                         </select>
                       </div>
 
-                      <!-- 🚀 Performance & Material Profile Settings -->
+                      <!-- 🚀 Render Mode & Material Profile Settings -->
                       <div class="fps-form-group" style="margin-top: 10px;">
-                        <label class="fps-label">🚀 Mobile Performance &amp; Material Engine:</label>
-                        <select id="fps-material-profile-select" class="fps-select" style="border: 1px solid #10b981; font-weight: bold; color: #10b981; background: rgba(6, 78, 59, 0.4);">
-                          <option value="cheap" selected>⚡ Cheap Mobile Material (Zero Noise ALU • 60-120 FPS Max Smoothness)</option>
-                          <option value="filament_pbr">✨ Filament Studio PBR (Cook-Torrance GGX &amp; Procedural Synthesizers)</option>
+                        <label class="fps-label">📐 Render &amp; Material Profile:</label>
+                        <select id="fps-material-profile-select" class="fps-select" style="border: 1px solid #38bdf8; font-weight: bold; color: #e0f2fe; background: rgba(14, 116, 144, 0.35);">
+                          <option value="normals" selected>📐 Normal Render (Vertex Normals • Clean Matte Shading)</option>
+                          <option value="cheap">⚡ Cheap Mobile Material (60-120 FPS)</option>
+                          <option value="filament_pbr">✨ Filament Studio PBR (Cook-Torrance GGX)</option>
                         </select>
                       </div>
 
-                      <!-- 🌌 Sky Dome Atmosphere & Material Effects -->
+                      <!-- 🌑 Sky Backdrop Settings -->
                       <div class="fps-form-group" style="margin-top: 10px;">
-                        <label class="fps-label">🌌 Cosmic Sky Atmosphere &amp; Material FX:</label>
-                        <select id="fps-sky-fx-select" class="fps-select" style="border: 1px solid #38bdf8; font-weight: bold; color: #38bdf8; background: rgba(14, 116, 144, 0.4);">
-                          <option value="crazy" selected>🔥 Crazy Cyber Shield &amp; Cosmic Nebula (Full FX)</option>
-                          <option value="cosmic">🌌 Cosmic Nebula &amp; Twinkling Starfield</option>
-                          <option value="pristine">✨ Pristine Seamless Celestial Sky (Clean)</option>
+                        <label class="fps-label">🌑 Arena Sky Backdrop:</label>
+                        <select id="fps-sky-fx-select" class="fps-select" style="border: 1px solid #64748b; font-weight: bold; color: #e2e8f0; background: rgba(30, 41, 59, 0.65);">
+                          <option value="minimal" selected>🌑 Neutral Void (Clean Normal Mode)</option>
+                          <option value="pristine">✨ Pristine Celestial Sky</option>
+                          <option value="cosmic">🌌 Cosmic Nebula &amp; Starfield</option>
+                          <option value="crazy">🔥 Cyber Shield Nebula (Full FX)</option>
                         </select>
                       </div>
 
@@ -315,7 +341,7 @@
 
             <!-- FPS Weapon HUD -->
             <div class="fps-weapon-hud" id="fps-weapon-hud" style="display: none;">
-              <span class="weapon-title">⚡ Plasma Bolt Rifle</span>
+              <span class="weapon-title">🔫 AK-47 &bull; Plasma Prism</span>
               <div class="weapon-stats">
                 <span>DMG: <b id="hud-weapon-dmg">25 HP</b></span>
                 <span>VEL: <b id="hud-weapon-vel">50 m/s</b></span>

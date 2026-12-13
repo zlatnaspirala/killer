@@ -1395,6 +1395,295 @@ export class GLBLoaderExtension {
     return null;
   }
 
+  async loadGunGLB(customUrl = '/assets/models/guns/AK-47/gun.glb') {
+    if (this.gunMesh) return this.gunMesh;
+    const rawUrl = customUrl || '/assets/models/guns/AK-47/gun.glb';
+    const normUrl = rawUrl.startsWith('/') || rawUrl.startsWith('http') ? rawUrl : '/' + rawUrl;
+    const cleanUrl = rawUrl.replace(/^\//, '');
+    const urls = Array.from(new Set([normUrl, cleanUrl, '/assets/models/guns/AK-47/gun.glb', 'assets/models/guns/AK-47/gun.glb']));
+
+    for (const url of urls) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const arrayBuffer = await res.arrayBuffer();
+        const dv = new DataView(arrayBuffer);
+        if (dv.getUint32(0, true) !== 0x46546C67) continue; // 'glTF'
+
+        const jsonLen = dv.getUint32(12, true);
+        const jsonText = new TextDecoder().decode(new Uint8Array(arrayBuffer, 20, jsonLen));
+        const jsonChunk = JSON.parse(jsonText);
+
+        let binChunk = null;
+        const binChunkStart = 20 + jsonLen;
+        if (binChunkStart + 8 <= arrayBuffer.byteLength) {
+          const binLen = dv.getUint32(binChunkStart, true);
+          binChunk = arrayBuffer.slice(binChunkStart + 8, binChunkStart + 8 + binLen);
+        }
+        if (!binChunk) continue;
+
+        const readAccessor = (accIndex) => {
+          if (accIndex === undefined || !jsonChunk.accessors || !jsonChunk.accessors[accIndex]) return null;
+          const acc = jsonChunk.accessors[accIndex];
+          const bv = jsonChunk.bufferViews[acc.bufferView];
+          const baseOffset = (bv ? (bv.byteOffset || 0) : 0) + (acc.byteOffset || 0);
+          const compCount = acc.type === 'VEC4' ? 4 : (acc.type === 'VEC3' ? 3 : (acc.type === 'VEC2' ? 2 : 1));
+          let TypedArr = Float32Array;
+          let elemBytes = 4;
+          if (acc.componentType === 5120) { TypedArr = Int8Array; elemBytes = 1; }
+          else if (acc.componentType === 5121) { TypedArr = Uint8Array; elemBytes = 1; }
+          else if (acc.componentType === 5122) { TypedArr = Int16Array; elemBytes = 2; }
+          else if (acc.componentType === 5123) { TypedArr = Uint16Array; elemBytes = 2; }
+          else if (acc.componentType === 5125) { TypedArr = Uint32Array; elemBytes = 4; }
+
+          const stride = (bv && bv.byteStride) ? bv.byteStride : compCount * elemBytes;
+          if (stride === compCount * elemBytes) {
+            return new TypedArr(binChunk, baseOffset, acc.count * compCount);
+          }
+          const out = new TypedArr(acc.count * compCount);
+          const srcView = new DataView(binChunk);
+          for (let i = 0; i < acc.count; i++) {
+            const rowOff = baseOffset + i * stride;
+            for (let c = 0; c < compCount; c++) {
+              const p = rowOff + c * elemBytes;
+              if (TypedArr === Float32Array) out[i * compCount + c] = srcView.getFloat32(p, true);
+              else if (TypedArr === Uint16Array) out[i * compCount + c] = srcView.getUint16(p, true);
+              else if (TypedArr === Uint32Array) out[i * compCount + c] = srcView.getUint32(p, true);
+              else if (TypedArr === Uint8Array) out[i * compCount + c] = srcView.getUint8(p);
+            }
+          }
+          return out;
+        };
+
+        const mulMat4 = (a, b) => {
+          const out = new Float32Array(16);
+          for (let c = 0; c < 4; c++) {
+            const b0 = b[c * 4], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+            out[c * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+            out[c * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+            out[c * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+            out[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+          }
+          return out;
+        };
+
+        const nodeLocalMat = (node) => {
+          if (node.matrix && node.matrix.length === 16) return new Float32Array(node.matrix);
+          const t = node.translation || [0, 0, 0];
+          const r = node.rotation || [0, 0, 0, 1];
+          const s = node.scale || [1, 1, 1];
+          const x = r[0], y = r[1], z = r[2], w = r[3];
+          const x2 = x + x, y2 = y + y, z2 = z + z;
+          const xx = x * x2, xy = x * y2, xz = x * z2;
+          const yy = y * y2, yz = y * z2, zz = z * z2;
+          const wx = w * x2, wy = w * y2, wz = w * z2;
+          const out = new Float32Array(16);
+          out[0] = (1 - (yy + zz)) * s[0];
+          out[1] = (xy + wz) * s[0];
+          out[2] = (xz - wy) * s[0];
+          out[3] = 0;
+          out[4] = (xy - wz) * s[1];
+          out[5] = (1 - (xx + zz)) * s[1];
+          out[6] = (yz + wx) * s[1];
+          out[7] = 0;
+          out[8] = (xz + wy) * s[2];
+          out[9] = (yz - wx) * s[2];
+          out[10] = (1 - (xx + yy)) * s[2];
+          out[11] = 0;
+          out[12] = t[0];
+          out[13] = t[1];
+          out[14] = t[2];
+          out[15] = 1;
+          return out;
+        };
+
+        const nodes = jsonChunk.nodes || [];
+        const sceneIdx = jsonChunk.scene !== undefined ? jsonChunk.scene : 0;
+        let rootNodes = [];
+        if (jsonChunk.scenes && jsonChunk.scenes[sceneIdx] && jsonChunk.scenes[sceneIdx].nodes) {
+          rootNodes = jsonChunk.scenes[sceneIdx].nodes;
+        } else {
+          const childSet = new Set();
+          nodes.forEach(n => (n.children || []).forEach(c => childSet.add(c)));
+          rootNodes = nodes.map((_, i) => i).filter(i => !childSet.has(i));
+        }
+
+        const allPositions = [];
+        const allNormals = [];
+        const allUvs = [];
+        const allIndices = [];
+        let vertexOffset = 0;
+
+        const identity = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+
+        const visitNode = (nodeIdx, parentMat) => {
+          const node = nodes[nodeIdx];
+          if (!node) return;
+          const worldMat = mulMat4(parentMat, nodeLocalMat(node));
+
+          // Inverse transpose 3x3 for accurate vertex normals even with non-uniform scale
+          const a00 = worldMat[0], a01 = worldMat[4], a02 = worldMat[8];
+          const a10 = worldMat[1], a11 = worldMat[5], a12 = worldMat[9];
+          const a20 = worldMat[2], a21 = worldMat[6], a22 = worldMat[10];
+          const c00 = a11 * a22 - a12 * a21;
+          const c01 = -(a10 * a22 - a12 * a20);
+          const c02 = a10 * a21 - a11 * a20;
+          const c10 = -(a01 * a22 - a02 * a21);
+          const c11 = a00 * a22 - a02 * a20;
+          const c12 = -(a00 * a21 - a01 * a20);
+          const c20 = a01 * a12 - a02 * a11;
+          const c21 = -(a00 * a12 - a02 * a10);
+          const c22 = a00 * a11 - a01 * a10;
+
+          if (node.mesh !== undefined && jsonChunk.meshes && jsonChunk.meshes[node.mesh]) {
+            const prims = jsonChunk.meshes[node.mesh].primitives || [];
+            for (const prim of prims) {
+              if (prim.attributes.POSITION === undefined) continue;
+              const rawPos = readAccessor(prim.attributes.POSITION);
+              const rawNorm = prim.attributes.NORMAL !== undefined ? readAccessor(prim.attributes.NORMAL) : null;
+              const rawUv = prim.attributes.TEXCOORD_0 !== undefined ? readAccessor(prim.attributes.TEXCOORD_0) : null;
+              const numVerts = rawPos.length / 3;
+
+              for (let i = 0; i < numVerts; i++) {
+                const vx = rawPos[i * 3], vy = rawPos[i * 3 + 1], vz = rawPos[i * 3 + 2];
+                const px = worldMat[0] * vx + worldMat[4] * vy + worldMat[8] * vz + worldMat[12];
+                const py = worldMat[1] * vx + worldMat[5] * vy + worldMat[9] * vz + worldMat[13];
+                const pz = worldMat[2] * vx + worldMat[6] * vy + worldMat[10] * vz + worldMat[14];
+                allPositions.push(px, py, pz);
+
+                if (rawNorm) {
+                  const nx = rawNorm[i * 3], ny = rawNorm[i * 3 + 1], nz = rawNorm[i * 3 + 2];
+                  const tx = c00 * nx + c01 * ny + c02 * nz;
+                  const ty = c10 * nx + c11 * ny + c12 * nz;
+                  const tz = c20 * nx + c21 * ny + c22 * nz;
+                  const nLen = Math.hypot(tx, ty, tz) || 1;
+                  allNormals.push(tx / nLen, ty / nLen, tz / nLen);
+                } else {
+                  allNormals.push(0, 1, 0);
+                }
+
+                if (rawUv) {
+                  allUvs.push(rawUv[i * 2], rawUv[i * 2 + 1]);
+                } else {
+                  allUvs.push(0, 0);
+                }
+              }
+
+              if (prim.indices !== undefined) {
+                const idx = readAccessor(prim.indices);
+                for (let j = 0; j < idx.length; j++) {
+                  allIndices.push(idx[j] + vertexOffset);
+                }
+              } else {
+                for (let j = 0; j < numVerts; j++) {
+                  allIndices.push(vertexOffset + j);
+                }
+              }
+              vertexOffset += numVerts;
+            }
+          }
+
+          if (node.children) {
+            for (const cIdx of node.children) visitNode(cIdx, worldMat);
+          }
+        };
+
+        for (const rIdx of rootNodes) {
+          visitNode(rIdx, identity);
+        }
+
+        if (allPositions.length === 0) continue;
+
+        let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+        for (let i = 0; i < allPositions.length; i += 3) {
+          const x = allPositions[i], y = allPositions[i + 1], z = allPositions[i + 2];
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+
+        const cx = (minX + maxX) * 0.5;
+        const cy = (minY + maxY) * 0.5;
+        const cz = (minZ + maxZ) * 0.5;
+        const maxSpan = Math.max(maxX - minX, maxY - minY, maxZ - minZ) || 1.0;
+        const targetLength = 0.78;
+        const normScale = targetLength / maxSpan;
+
+        const positions = new Float32Array(allPositions.length);
+        for (let i = 0; i < allPositions.length; i += 3) {
+          positions[i] = (allPositions[i] - cx) * normScale;
+          positions[i + 1] = (allPositions[i + 1] - cy) * normScale;
+          positions[i + 2] = (allPositions[i + 2] - cz) * normScale;
+        }
+
+        const normals = new Float32Array(allNormals);
+        const uvs = new Float32Array(allUvs);
+        const barys = new Float32Array(positions.length);
+        for (let i = 0; i < positions.length / 3; i++) {
+          barys[i * 3 + (i % 3)] = 1.0;
+        }
+
+        let gunTexture = null;
+        if (jsonChunk.images && jsonChunk.images.length > 0) {
+          await new Promise(resImg => {
+            try {
+              const imgDef = jsonChunk.images[0];
+              if (imgDef && imgDef.bufferView !== undefined) {
+                const bv = jsonChunk.bufferViews[imgDef.bufferView];
+                const bOffset = bv.byteOffset || 0;
+                const bLen = bv.byteLength;
+                const slice = binChunk.slice(bOffset, bOffset + bLen);
+                const blob = new Blob([slice], { type: imgDef.mimeType || 'image/png' });
+                const blobUrl = URL.createObjectURL(blob);
+                const img = new Image();
+                img.onload = () => {
+                  const gl = this.gl;
+                  const tex = gl.createTexture();
+                  gl.bindTexture(gl.TEXTURE_2D, tex);
+                  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+                  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+                  gl.generateMipmap(gl.TEXTURE_2D);
+                  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+                  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+                  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+                  gunTexture = tex;
+                  URL.revokeObjectURL(blobUrl);
+                  resImg();
+                };
+                img.onerror = () => {
+                  URL.revokeObjectURL(blobUrl);
+                  resImg();
+                };
+                img.src = blobUrl;
+              } else {
+                resImg();
+              }
+            } catch (e) {
+              resImg();
+            }
+          });
+        }
+
+        const mesh = this.buildMeshBuffer({
+          name: 'AK-47_GLB',
+          positions,
+          normals,
+          uvs,
+          barys,
+          indices: allIndices
+        });
+        if (gunTexture) mesh.texture = gunTexture;
+        this.gunMesh = mesh;
+        this.log(`🔫 AK-47 GLB weapon loaded (${positions.length / 3} vertices, ${allIndices.length / 3} tris) from ${url}`, "success");
+        return mesh;
+      } catch (err) {
+        console.warn(`[loadGunGLB] Failed loading ${url}:`, err);
+      }
+    }
+    return null;
+  }
+
 }
 
 export function registerGLBLoader(EngineApp) {

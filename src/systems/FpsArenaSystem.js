@@ -1051,6 +1051,11 @@ export class FpsArenaExtension {
     else if (this.weaponConfig.type === 'railgun' && this.playerAmmo.railgun > 0) this.playerAmmo.railgun--;
     this.updateFpsPlayerHud();
 
+    // Broadcast fire event to Free-Area FFA multiplayer peers
+    if (this.fpsGameMode === 'multiplayer' && this.net) {
+      this.net.sendFire(origin, dir, this.weaponConfig.type);
+    }
+
     this.log(`Fired ${this.weaponConfig.name} [Speed: ${this.weaponConfig.speed}m/s, DMG: ${proj.damage.toFixed(0)}${isQuad ? ' (QUAD x4!)' : ''}]`, "info");
   }
 
@@ -1091,6 +1096,7 @@ export class FpsArenaExtension {
 
     this.updateDamageEventsUI();
     this.renderDamageActorsRoster();
+    if (typeof this.updateFpsGameplayHubBar === 'function') this.updateFpsGameplayHubBar();
   }
 
   resetAllDamageTargets() {
@@ -1424,7 +1430,16 @@ export class FpsArenaExtension {
   }
 
   sync3DBotsFromLobby() {
-    if (!this.fpsBots || this.fpsBots.length === 0) return;
+    if (this.fpsGameMode === 'multiplayer') {
+      this.active3DBots = [];
+      if (typeof this.updateFpsGameplayHubBar === 'function') this.updateFpsGameplayHubBar();
+      return;
+    }
+    if (!this.fpsBots || this.fpsBots.length === 0) {
+      this.active3DBots = [];
+      if (typeof this.updateFpsGameplayHubBar === 'function') this.updateFpsGameplayHubBar();
+      return;
+    }
     const spawnLocations = [
       [-8.0, 0.0, -8.0],
       [8.0, 0.0, -8.0],
@@ -1461,6 +1476,7 @@ export class FpsArenaExtension {
         deaths: 0
       };
     });
+    if (typeof this.updateFpsGameplayHubBar === 'function') this.updateFpsGameplayHubBar();
   }
 
 
@@ -2200,15 +2216,33 @@ export class FpsArenaExtension {
 
     this.net.on('playerTransform', (data) => {
       if (!data) return;
-      this.remotePlayers.set(data.id || 'remote_peer', {
+      const peerId = data.id || 'remote_peer';
+      if (peerId === this.net.localPlayerId) return;
+      const prev = this.remotePlayers.get(peerId);
+      const rosterMatch = Array.isArray(this.serverLobbyPlayers)
+        ? this.serverLobbyPlayers.find(p => p.id === peerId)
+        : null;
+      this.remotePlayers.set(peerId, {
+        alias: (rosterMatch && rosterMatch.name) || (prev && prev.alias) || peerId,
+        team: 'FFA',
         pos: data.pos,
         rot: data.rot,
         lastUpdate: performance.now()
       });
+      if (typeof this.updateFpsGameplayHubBar === 'function') this.updateFpsGameplayHubBar();
+    });
+
+    this.net.on('lobby:state', (state) => {
+      if (state && Array.isArray(state.players)) {
+        this.serverLobbyPlayers = state.players;
+        if (typeof this.renderFpsLobbyPlayers === 'function') this.renderFpsLobbyPlayers();
+        if (typeof this.updateFpsGameplayHubBar === 'function') this.updateFpsGameplayHubBar();
+      }
     });
 
     this.net.on('playerFire', (data) => {
       if (!data) return;
+      if (data.id && data.id === this.net.localPlayerId) return;
       if (this.synth) this.synth.play('fire');
       this.spawnProjectile(data.origin || [0, 2, 0], data.dir || [0, 0, -1], data.weapon || 'plasma');
     });
@@ -2330,6 +2364,17 @@ export class FpsArenaExtension {
 
     this.selectedFpsMap = 'q3dm17';
     this.selectedFpsWeapon = 'plasma';
+    this.fpsGameMode = this.fpsGameMode || 'single';
+
+    // Gameplay HUB Mode Selection (Single Player vs Multiplayer Free-Area FFA Only)
+    const modeCards = document.querySelectorAll('#fps-mode-selector .fps-mode-card');
+    modeCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const mode = card.dataset.fpsMode === 'multiplayer' ? 'multiplayer' : 'single';
+        this.setFpsGameMode(mode);
+      });
+    });
+    this.setFpsGameMode(this.fpsGameMode);
 
     // Map selection
     mapCards.forEach(card => {
@@ -2456,30 +2501,38 @@ export class FpsArenaExtension {
       });
     }
 
-    // Mobile Performance & Material Profile Select
+    // Render & Material Profile Select
     const matProfileSelect = document.getElementById('fps-material-profile-select');
     if (matProfileSelect) {
-      matProfileSelect.value = this.state.fpsCheapMaterial ? 'cheap' : 'filament_pbr';
+      matProfileSelect.value = this.state.activeShader === 2 ? 'normals' : (this.state.fpsCheapMaterial ? 'cheap' : 'filament_pbr');
       matProfileSelect.addEventListener('change', (e) => {
-        const isCheap = e.target.value === 'cheap';
-        this.toggleCheapMaterial(isCheap);
+        const val = e.target.value;
+        if (val === 'normals') this.setShaderProgram(2);
+        else if (val === 'cheap') this.setShaderProgram(4);
+        else this.setShaderProgram(0);
       });
     }
 
-    // Sky Dome Atmosphere & Crazy FX Select
+    // Sky Backdrop Select
     const skyFxSelect = document.getElementById('fps-sky-fx-select');
     if (skyFxSelect) {
-      skyFxSelect.value = this.state.fpsSkyFX || 'crazy';
+      skyFxSelect.value = this.state.fpsSkyFX || 'minimal';
       skyFxSelect.addEventListener('change', (e) => {
         this.toggleSkyFX(e.target.value);
       });
     }
 
-    // Top HUD Quick Sky FX Toggle Button
+    // Top HUD Quick Sky FX & Render Mode Toggle Buttons
     const btnSkyToggle = document.getElementById('btn-fps-sky-fx-toggle');
     if (btnSkyToggle) {
       btnSkyToggle.addEventListener('click', () => {
         this.toggleSkyFX();
+      });
+    }
+    const btnHubRender = document.getElementById('btn-fps-hub-render');
+    if (btnHubRender) {
+      btnHubRender.addEventListener('click', () => {
+        this.toggleCheapMaterial();
       });
     }
 
@@ -2534,19 +2587,87 @@ export class FpsArenaExtension {
     }
   }
 
+  setFpsGameMode(mode) {
+    this.fpsGameMode = mode === 'multiplayer' ? 'multiplayer' : 'single';
+    const isMulti = this.fpsGameMode === 'multiplayer';
+
+    document.querySelectorAll('#fps-mode-selector .fps-mode-card').forEach(card => {
+      card.classList.toggle('active', card.dataset.fpsMode === this.fpsGameMode);
+    });
+
+    const teamSelect = document.getElementById('fps-player-team');
+    const ffaLockNote = document.getElementById('fps-ffa-lock-note');
+    const netLobbyStatus = document.getElementById('fps-net-lobby-status');
+    const btnAddBot = document.getElementById('btn-fps-add-bot');
+    const btnClearBots = document.getElementById('btn-fps-clear-bots');
+
+    if (teamSelect) {
+      if (isMulti) {
+        teamSelect.value = 'FFA';
+        teamSelect.disabled = true;
+      } else {
+        teamSelect.disabled = false;
+      }
+    }
+    if (ffaLockNote) {
+      ffaLockNote.style.display = isMulti ? 'inline-block' : 'none';
+    }
+    if (netLobbyStatus) {
+      netLobbyStatus.textContent = isMulti ? 'ONLINE FREE-AREA (FFA ONLY)' : 'SINGLE PLAYER ARENA READY';
+    }
+    if (btnAddBot) btnAddBot.style.display = isMulti ? 'none' : '';
+    if (btnClearBots) btnClearBots.style.display = isMulti ? 'none' : '';
+
+    if (isMulti) {
+      this.fetchLobbyStateFromServer();
+    }
+
+    this.renderFpsLobbyPlayers();
+    this.updateFpsGameplayHubBar();
+  }
+
+  updateFpsGameplayHubBar() {
+    const modeTagEl = document.getElementById('fps-hub-mode-tag');
+    const combatantsEl = document.getElementById('fps-hub-combatants');
+    const dmgEl = document.getElementById('fps-hub-dmg');
+    const isMulti = this.fpsGameMode === 'multiplayer';
+
+    if (modeTagEl) {
+      modeTagEl.textContent = isMulti ? 'MULTIPLAYER • FREE-AREA (FFA)' : 'SINGLE PLAYER';
+      modeTagEl.classList.toggle('ffa', isMulti);
+    }
+    if (combatantsEl) {
+      if (isMulti) {
+        const peerCount = this.remotePlayers ? this.remotePlayers.size : 0;
+        combatantsEl.textContent = `🌐 ${peerCount + 1} In Area (FFA)`;
+      } else {
+        const botCount = this.active3DBots ? this.active3DBots.length : 0;
+        combatantsEl.textContent = `🤖 ${botCount} Bots`;
+      }
+    }
+    if (dmgEl) {
+      dmgEl.textContent = `💥 ${(this.totalDamageDealt || 0).toFixed(0)} DMG`;
+    }
+  }
+
   startFpsMatch() {
     const playerNameInput = document.getElementById('fps-player-name');
     const playerSkinSelect = document.getElementById('fps-player-skin');
     const playerTeamSelect = document.getElementById('fps-player-team');
 
+    const isMulti = this.fpsGameMode === 'multiplayer';
     const name = (playerNameInput ? playerNameInput.value.trim() : '') || 'Ranger';
-    const skin = playerSkinSelect ? playerSkinSelect.value : 'Phantam';
-    const team = playerTeamSelect ? playerTeamSelect.value : 'Red';
+    const skin = playerSkinSelect ? playerSkinSelect.value : 'Mutant';
+    const team = isMulti ? 'FFA' : (playerTeamSelect ? playerTeamSelect.value : 'Red');
 
     this.hideFpsStartupMenu();
     this.isMatchActive = true;
     window.isMatchActive = true;
-    
+
+    if (typeof this.loadQuakeMap === 'function') {
+      this.loadQuakeMap(this.selectedFpsMap || 'q3dm17', true);
+    }
+
     // Audio settings & music
     const musicToggle = document.getElementById('fps-music-toggle');
     const sfxToggle = document.getElementById('fps-sfx-toggle');
@@ -2571,6 +2692,7 @@ export class FpsArenaExtension {
     if (this.updateFPSOverlays) {
       this.updateFPSOverlays();
     }
+    this.updateFpsGameplayHubBar();
 
     // Lock mouse
     try {
@@ -2578,32 +2700,33 @@ export class FpsArenaExtension {
     } catch(e) {}
 
     if (this.synth) this.synth.play('teleport');
-    this.showPickupToast("⚡ ARENA MATCH STARTED", `Welcome Player [${name}]! Target Bots & Fire!`, "powerup");
-    this.log(`Match Started! Player: ${name} (${team} Team) | Map: ${this.selectedFpsMap || 'q3dm17'} | Loadout: ${(this.selectedFpsWeapon || 'plasma').toUpperCase()}`, "success");
+    const modeSummary = isMulti ? 'Multiplayer Free-Area (FFA)' : 'Single Player Arena';
+    this.showPickupToast("🔫 ARENA MATCH STARTED", `${modeSummary} — [${name}] Ready!`, "powerup");
+    this.log(`Match Started! Mode: ${modeSummary} | Player: ${name} (${team}) | Map: ${this.selectedFpsMap || 'q3dm17'}`, "success");
 
-    // Broadcast join event via WebSockets if connected
-    if (this.net && this.net.ws && this.net.ws.readyState === WebSocket.OPEN) {
-      try {
-        this.net.ws.send(JSON.stringify({
-          type: 'lobby:join',
-          name: name,
-          skin: skin,
-          team: team,
-          map: this.selectedFpsMap || 'q3dm17'
-        }));
-      } catch(e) {}
+    // Broadcast Free-Area join event over NetworkManager
+    if (isMulti && this.net) {
+      this.net.send('lobby:join', {
+        id: this.net.localPlayerId,
+        name: name,
+        skin: skin,
+        team: 'FFA',
+        mode: 'multiplayer',
+        area: 'free-area',
+        map: this.selectedFpsMap || 'q3dm17'
+      });
     }
   }
 
   setShaderProgram(shaderIdx) {
     const idx = parseInt(shaderIdx, 10);
     this.state.activeShader = (!isNaN(idx) && idx >= 0 && idx < this.programs.length) ? idx : 0;
-    this.state.fpsCheapMaterial = (this.state.activeShader === 4);
+    this.state.fpsCheapMaterial = (this.state.activeShader === 4 || this.state.activeShader === 2);
     this.updateShaderUI();
     const names = [
       "Filament Standard PBR",
       "GLES3 Standard Derivatives Wireframe",
-      "Normal Vector Visualizer",
+      "Normal Vector Render (Vertex Normals)",
       "Fresnel Hologram Pulse",
       "Mobile Cheap Material (Blinn-Lambert)"
     ];
@@ -2612,46 +2735,55 @@ export class FpsArenaExtension {
 
   toggleCheapMaterial(forceState) {
     let targetShader;
-    if (forceState !== undefined) {
+    if (typeof forceState === 'string') {
+      targetShader = forceState === 'normals' ? 2 : (forceState === 'cheap' ? 4 : 0);
+    } else if (forceState !== undefined) {
       targetShader = forceState ? 4 : 0;
     } else {
-      targetShader = (this.state.activeShader === 4) ? 0 : 4;
+      targetShader = (this.state.activeShader === 2) ? 4 : ((this.state.activeShader === 4) ? 0 : 2);
     }
     this.setShaderProgram(targetShader);
   }
 
   updateShaderUI() {
-    // Update HUD toggle button
     const btnCheap = document.getElementById('btn-fps-cheap-mat-toggle');
+    const btnHubRender = document.getElementById('btn-fps-hub-render');
     if (btnCheap) {
-      if (this.state.activeShader === 4) {
-        btnCheap.textContent = "⚡ Cheap Mat: ON (Mobile 60-120 FPS)";
+      if (this.state.activeShader === 2) {
+        btnCheap.textContent = "📐 Render: Normal";
+        btnCheap.style.background = "rgba(56, 189, 248, 0.22)";
+        btnCheap.style.borderColor = "#38bdf8";
+        btnCheap.style.color = "#38bdf8";
+      } else if (this.state.activeShader === 4) {
+        btnCheap.textContent = "⚡ Render: Cheap";
         btnCheap.style.background = "rgba(16, 185, 129, 0.25)";
         btnCheap.style.borderColor = "#10b981";
         btnCheap.style.color = "#34d399";
       } else if (this.state.activeShader === 0) {
-        btnCheap.textContent = "✨ Filament PBR: ON (Studio Mode)";
+        btnCheap.textContent = "✨ Render: PBR";
         btnCheap.style.background = "rgba(147, 51, 234, 0.25)";
         btnCheap.style.borderColor = "#a855f7";
         btnCheap.style.color = "#c084fc";
       } else {
-        const names = ["Filament PBR", "Wireframe HUD", "Normals Vis", "Hologram FX", "Cheap Mat"];
+        const names = ["Filament PBR", "Wireframe HUD", "Normal Render", "Hologram FX", "Cheap Mat"];
         btnCheap.textContent = `🎨 ${names[this.state.activeShader] || 'Shader Active'}`;
         btnCheap.style.background = "rgba(56, 189, 248, 0.25)";
         btnCheap.style.borderColor = "#38bdf8";
         btnCheap.style.color = "#38bdf8";
       }
     }
-    
-    // Update Select Dropdowns
+    if (btnHubRender) {
+      btnHubRender.textContent = this.state.activeShader === 2 ? "📐 Normal" : (this.state.activeShader === 4 ? "⚡ Cheap" : "✨ PBR");
+    }
+
     const shaderSelect = document.getElementById('shader-select');
     if (shaderSelect && shaderSelect.value !== String(this.state.activeShader)) {
       shaderSelect.value = String(this.state.activeShader);
     }
-    
+
     const matProfileSelect = document.getElementById('fps-material-profile-select');
     if (matProfileSelect) {
-      matProfileSelect.value = (this.state.activeShader === 4) ? 'cheap' : 'filament_pbr';
+      matProfileSelect.value = this.state.activeShader === 2 ? 'normals' : (this.state.activeShader === 4 ? 'cheap' : 'filament_pbr');
     }
   }
 
@@ -2659,25 +2791,31 @@ export class FpsArenaExtension {
     if (mode) {
       this.state.fpsSkyFX = mode;
     } else {
-      if (this.state.fpsSkyFX === 'crazy') this.state.fpsSkyFX = 'cosmic';
-      else if (this.state.fpsSkyFX === 'cosmic') this.state.fpsSkyFX = 'pristine';
-      else this.state.fpsSkyFX = 'crazy';
+      if (this.state.fpsSkyFX === 'minimal') this.state.fpsSkyFX = 'pristine';
+      else if (this.state.fpsSkyFX === 'pristine') this.state.fpsSkyFX = 'cosmic';
+      else if (this.state.fpsSkyFX === 'cosmic') this.state.fpsSkyFX = 'crazy';
+      else this.state.fpsSkyFX = 'minimal';
     }
 
     const btnSky = document.getElementById('btn-fps-sky-fx-toggle');
     if (btnSky) {
-      if (this.state.fpsSkyFX === 'crazy') {
-        btnSky.textContent = "🌌 Sky FX: Crazy";
+      if (this.state.fpsSkyFX === 'minimal') {
+        btnSky.textContent = "🌑 Sky: Neutral";
+        btnSky.style.background = "rgba(148, 163, 184, 0.2)";
+        btnSky.style.borderColor = "#64748b";
+        btnSky.style.color = "#cbd5e1";
+      } else if (this.state.fpsSkyFX === 'crazy') {
+        btnSky.textContent = "🌌 Sky: Crazy";
         btnSky.style.background = "rgba(14, 165, 233, 0.25)";
         btnSky.style.borderColor = "#0ea5e9";
         btnSky.style.color = "#38bdf8";
       } else if (this.state.fpsSkyFX === 'cosmic') {
-        btnSky.textContent = "✨ Sky FX: Cosmic";
+        btnSky.textContent = "✨ Sky: Cosmic";
         btnSky.style.background = "rgba(168, 85, 247, 0.25)";
         btnSky.style.borderColor = "#a855f7";
         btnSky.style.color = "#c084fc";
       } else {
-        btnSky.textContent = "🌤️ Sky FX: Pristine";
+        btnSky.textContent = "🌤️ Sky: Pristine";
         btnSky.style.background = "rgba(52, 211, 153, 0.25)";
         btnSky.style.borderColor = "#34d399";
         btnSky.style.color = "#6ee7b7";
@@ -2687,7 +2825,7 @@ export class FpsArenaExtension {
     const skyFxSelect = document.getElementById('fps-sky-fx-select');
     if (skyFxSelect) skyFxSelect.value = this.state.fpsSkyFX;
 
-    this.log(`🌌 Sky Atmosphere & Material FX set to: [${this.state.fpsSkyFX.toUpperCase()}]`, "info");
+    this.log(`🌑 Sky Backdrop set to: [${this.state.fpsSkyFX.toUpperCase()}]`, "info");
   }
 
   renderSkyDome(gl, viewProjMatrix, camPos, timestamp) {
@@ -2923,22 +3061,25 @@ export class FpsArenaExtension {
     const playerSkinSelect = document.getElementById('fps-player-skin');
     const playerTeamSelect = document.getElementById('fps-player-team');
 
+    const isMulti = this.fpsGameMode === 'multiplayer';
     const myAlias = (playerNameInput ? playerNameInput.value.trim() : '') || 'Ranger';
-    const mySkin = playerSkinSelect ? playerSkinSelect.value : 'Phantam';
-    const myTeam = playerTeamSelect ? playerTeamSelect.value : 'Red';
+    const mySkin = playerSkinSelect ? playerSkinSelect.value : 'Mutant';
+    const myTeam = isMulti ? 'FFA' : (playerTeamSelect ? playerTeamSelect.value : 'Red');
 
     let players = [
       { alias: `${myAlias} (YOU)`, skin: mySkin, ping: 0, isBot: false, team: myTeam }
     ];
 
-    if (this.fpsBots && this.fpsBots.length > 0) {
+    if (!isMulti && this.fpsBots && this.fpsBots.length > 0) {
       players = players.concat(this.fpsBots);
     }
 
     if (this.serverLobbyPlayers && Array.isArray(this.serverLobbyPlayers)) {
       this.serverLobbyPlayers.forEach(p => {
-        if (p.alias !== myAlias) {
-          players.push({ alias: p.alias || p.id, skin: p.skin || 'Gladiator', ping: p.ping || 24, isBot: false, team: p.team || 'Blue' });
+        if (isMulti && p.isBot) return;
+        const pAlias = p.alias || p.name || p.id;
+        if (pAlias !== myAlias && p.id !== this.net?.localPlayerId) {
+          players.push({ alias: pAlias, skin: p.skin || 'Gladiator', ping: p.ping || 24, isBot: !!p.isBot, team: isMulti ? 'FFA' : (p.team || 'FFA') });
         }
       });
     }
@@ -2955,7 +3096,7 @@ export class FpsArenaExtension {
         </div>
         <div style="display: flex; align-items: center; gap: 6px;">
           <span class="fps-player-badge">${p.skin}</span>
-          <span class="fps-player-badge" style="color: ${p.team === 'Red' ? '#f87171' : (p.team === 'Blue' ? '#60a5fa' : '#34d399')};">${p.team}</span>
+          <span class="fps-player-badge" style="color: ${p.team === 'Red' ? '#f87171' : (p.team === 'Blue' ? '#60a5fa' : '#fbbf24')};">${p.team}</span>
           <span class="fps-player-badge font-mono">${p.isBot ? 'BOT' : p.ping + 'ms'}</span>
         </div>
       </div>
@@ -2967,11 +3108,16 @@ export class FpsArenaExtension {
       const res = await fetch('/api/matchmaking/lobby');
       if (res.ok) {
         const data = await res.json();
-        if (data && data.lobby) {
+        const lobby = (data && data.lobby) || data;
+        if (lobby) {
           const netTransport = document.getElementById('fps-net-transport-val');
           const netMedia = document.getElementById('fps-net-mediaserver-val');
-          if (netTransport) netTransport.textContent = data.lobby.transport || 'WebSocket / WebRTC';
-          if (netMedia) netMedia.textContent = data.lobby.mediaServer || 'OpenVidu / KMS';
+          if (netTransport) netTransport.textContent = lobby.transport || 'WebSocket / WebRTC';
+          if (netMedia) netMedia.textContent = lobby.mediaServer || 'OpenVidu / KMS';
+          if (Array.isArray(lobby.players)) {
+            this.serverLobbyPlayers = lobby.players;
+            this.renderFpsLobbyPlayers();
+          }
         }
       }
     } catch(e) {}
@@ -2981,7 +3127,7 @@ export class FpsArenaExtension {
     const titleEl = document.querySelector('#fps-weapon-hud .weapon-title');
     const dmgEl = document.getElementById('hud-weapon-dmg');
     const velEl = document.getElementById('hud-weapon-vel');
-    if (titleEl) titleEl.textContent = `⚡ ${this.weaponConfig.name}`;
+    if (titleEl) titleEl.textContent = `🔫 AK-47 • ${this.weaponConfig.name}`;
     if (dmgEl) dmgEl.textContent = `${this.weaponConfig.damage} HP`;
     if (velEl) velEl.textContent = `${this.weaponConfig.speed} m/s`;
   }

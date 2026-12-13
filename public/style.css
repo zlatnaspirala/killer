@@ -2716,20 +2716,80 @@ body.roulette-active #joystick-left-container,
 
 /* Weapon HUD in Bottom Corner */
 .fps-weapon-hud {
-  display: none !important;
+  display: none;
   position: absolute;
   bottom: 50px;
   right: 18px;
-  background: rgba(15, 23, 42, 0.8);
+  background: rgba(15, 23, 42, 0.84);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 8px;
   padding: 10px 14px;
   font-family: var(--font-mono);
   flex-direction: column;
   gap: 4px;
   z-index: 25;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+/* FPS Gameplay HUB Top Bar */
+.fps-gameplay-hub {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 95;
+  display: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(8, 12, 22, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  color: #e2e8f0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.fps-hub-mode-tag {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+}
+
+.fps-hub-mode-tag.ffa {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.48);
+  color: #fbbf24;
+}
+
+.fps-hub-stat {
+  color: #cbd5e1;
+  padding: 0 4px;
+}
+
+.fps-hub-btn {
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.fps-hub-btn:hover {
+  border-color: #38bdf8;
+  color: #38bdf8;
 }
 
 .weapon-title {
@@ -3884,7 +3944,60 @@ body.roulette-active #joystick-left-container,
   color: #38bdf8;
   border: 1px solid rgba(56, 189, 248, 0.3);
   padding: 2px 8px;
-  border-radius: 12px;
+  border-radius: 6px;
+}
+
+/* Gameplay HUB Mode Selector (Single Player vs Multiplayer Free-Area FFA) */
+.fps-mode-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fps-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  background: rgba(10, 15, 28, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #cbd5e1;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.fps-mode-card:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #f8fafc;
+}
+
+.fps-mode-card.active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(59, 130, 246, 0.14));
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+}
+
+.fps-mode-card-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: inherit;
+}
+
+.fps-mode-card-sub {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.fps-ffa-lock-pill {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fbbf24;
 }
 
 /* Map Grid */
