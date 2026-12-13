@@ -1546,7 +1546,10 @@ export class WorkspaceUIExtension {
 
     // Ensure background physics worker is initialized
     if (!this.physicsWorker) {
-      this.physicsWorker = new Worker('./physics-worker.js');
+      const workerUrl = typeof __KILLER_PHYSICS_WORKER_URL__ === 'undefined'
+        ? './physics-worker.js'
+        : __KILLER_PHYSICS_WORKER_URL__;
+      this.physicsWorker = new Worker(workerUrl);
       this.physicsWorker.onmessage = (e) => {
         const data = e.data;
         if (data && data.type === 'tickResult' && typeof this.handlePhysicsWorkerTickResult === 'function') {

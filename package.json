@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node build.js --demo=moba",
+    "build": "node build.js --mode=production --demo=moba",
+    "build:dev": "node build.js --mode=development --demo=moba",
+    "build:prod": "node build.js --mode=production --demo=moba",
     "moba": "node build.js --demo=moba",
     "pong": "node build.js --demo=pong",
     "roulette": "node build.js --demo=roulette",

@@ -1,113 +1,128 @@
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build as viteBuild } from 'vite';
+
+const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
 const DEMO_FILES_MAP = {
-  moba: ['demos/moba'],
-  pong: ['demos/PongDemo.js'],
-  roulette: ['demos/RouletteDemo.js'],
-  plinko: ['demos/PlinkoDemo.js'],
-  sliding_puzzle: ['demos/SlidingPuzzleDemo.js'],
-  fps_shooter: []
+  moba: 'moba.html',
+  pong: 'pong.html',
+  roulette: 'roulette.html',
+  plinko: 'plinko.html',
+  sliding_puzzle: 'sliding_puzzle.html',
+  fps_shooter: 'fps_shooter.html',
 };
 
-function parseDemoArg() {
-  const args = process.argv.slice(2);
-  let demo = 'moba';
-  for (let i = 0; i < args.length; i++) {
+function parseArgs(args) {
+  const options = { demo: 'moba', mode: 'production' };
+
+  for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg.startsWith('--demo=')) {
-      demo = arg.slice('--demo='.length);
+      options.demo = arg.slice('--demo='.length);
     } else if (arg === '--demo' && args[i + 1]) {
-      demo = args[++i];
+      options.demo = args[++i];
+    } else if (arg.startsWith('--mode=')) {
+      options.mode = arg.slice('--mode='.length);
+    } else if (arg === '--mode' && args[i + 1]) {
+      options.mode = args[++i];
+    } else if (arg === '--dev') {
+      options.mode = 'development';
+    } else if (arg === '--prod') {
+      options.mode = 'production';
     } else if (!arg.startsWith('-')) {
-      demo = arg;
+      options.demo = arg;
     }
   }
-  const normalized = String(demo || 'moba').trim().toLowerCase();
-  if (!Object.prototype.hasOwnProperty.call(DEMO_FILES_MAP, normalized)) {
-    console.error(`❌ Unknown demo "${demo}". Available: ${Object.keys(DEMO_FILES_MAP).join(', ')}`);
-    process.exit(1);
+
+  options.demo = String(options.demo || 'moba').trim().toLowerCase();
+  options.mode = ['dev', 'development'].includes(String(options.mode).toLowerCase())
+    ? 'development'
+    : 'production';
+
+  if (!Object.hasOwn(DEMO_FILES_MAP, options.demo)) {
+    throw new Error(`Unknown demo "${options.demo}". Available: ${Object.keys(DEMO_FILES_MAP).join(', ')}`);
   }
-  return normalized;
-}
 
-function copyDir(src, dest) {
-  fs.mkdirSync(dest, { recursive: true });
-  const entries = fs.readdirSync(src, { withFileTypes: true });
-
-  for (const entry of entries) {
-    const srcPath = path.join(src, entry.name);
-    const destPath = path.join(dest, entry.name);
-
-    if (entry.isDirectory()) {
-      copyDir(srcPath, destPath);
-    } else {
-      fs.copyFileSync(srcPath, destPath);
-    }
-  }
+  return options;
 }
 
 function copyEntry(src, dest) {
   if (!fs.existsSync(src)) return;
-  const stats = fs.statSync(src);
-  if (stats.isDirectory()) {
-    copyDir(src, dest);
-  } else {
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(src, dest);
-  }
+  fs.cpSync(src, dest, { recursive: true });
 }
 
-const targetDemo = parseDemoArg();
-const distDir = 'dist';
-const htmlSource = path.join('public', `${targetDemo}.html`);
+function copyStaticFiles(demo, mode) {
+  const publicDir = path.join(ROOT_DIR, 'public');
+  const html = fs.readFileSync(path.join(publicDir, DEMO_FILES_MAP[demo]), 'utf8');
+  const bundlePath = mode === 'production'
+    ? './bundles/main.min.js'
+    : './bundles/main.js';
+  const serviceWorkerPath = mode === 'production' ? '/sw.min.js' : '/sw.js';
+  const builtHtml = html.replace(
+    /<script\s+type="module"\s+src="main\.js"><\/script>/,
+    `<script type="module" src="${bundlePath}"></script>`
+  ).replace(
+    'navigator.serviceWorker.register("/sw.js")',
+    `navigator.serviceWorker.register("${serviceWorkerPath}")`
+  );
 
-if (!fs.existsSync(htmlSource)) {
-  console.error(`❌ Missing per-demo HTML template: ${htmlSource}`);
-  process.exit(1);
+  fs.writeFileSync(path.join(DIST_DIR, 'index.html'), builtHtml);
+  copyEntry(path.join(publicDir, 'style.css'), path.join(DIST_DIR, 'style.css'));
+  copyEntry(path.join(publicDir, 'favicon.ico'), path.join(DIST_DIR, 'favicon.ico'));
+  copyEntry(path.join(ROOT_DIR, 'assets'), path.join(DIST_DIR, 'assets'));
 }
 
-console.log(`🚀 Building Pure Web JS Engine demo: [${targetDemo}] -> /${distDir}...`);
+async function main() {
+  const { demo, mode } = parseArgs(process.argv.slice(2));
+  const isProduction = mode === 'production';
+  const htmlSource = path.join(ROOT_DIR, 'public', DEMO_FILES_MAP[demo]);
 
-const sharedSources = [
-  'main.js',
-  'index.js',
-  'physics-worker.js',
-  'vite.config.js',
-  'server.js',
-  'network.config.js',
-  'sw.js',
-  'README.md',
-  '.env.example',
-  'assets',
-  'shaders',
-  'src',
-  'maps',
-  'api'
-];
-
-try {
-  fs.rmSync(distDir, { recursive: true, force: true });
-  fs.mkdirSync(distDir, { recursive: true });
-
-  // Per-demo HTML entry -> dist/index.html, and CSS/favicon from public/
-  copyEntry(htmlSource, path.join(distDir, 'index.html'));
-  copyEntry(path.join('public', 'style.css'), path.join(distDir, 'style.css'));
-  copyEntry(path.join('public', 'favicon.ico'), path.join(distDir, 'favicon.ico'));
-
-  // Core shared engine files & assets
-  for (const src of sharedSources) {
-    copyEntry(src, path.join(distDir, path.basename(src)));
+  if (!fs.existsSync(htmlSource)) {
+    throw new Error(`Missing per-demo HTML template: ${htmlSource}`);
   }
 
-  // Only copy the requested demo module(s) from root demos/
-  const demoSources = DEMO_FILES_MAP[targetDemo] || [];
-  for (const demoSrc of demoSources) {
-    copyEntry(demoSrc, path.join(distDir, demoSrc));
-  }
+  console.log(`Building ${demo} (${mode}) into dist/`);
 
-  console.log(`✅ Build succeeded for [${targetDemo}] -> /${distDir}/index.html`);
-} catch (err) {
-  console.error(`❌ Build failed for [${targetDemo}]:`, err);
-  process.exit(1);
+  await viteBuild({
+    configFile: path.join(ROOT_DIR, 'vite.config.js'),
+    mode,
+    define: {
+      __KILLER_PHYSICS_WORKER_URL__: JSON.stringify(
+        isProduction ? './bundles/physics-worker.min.js' : './bundles/physics-worker.js'
+      ),
+    },
+    build: {
+      outDir: DIST_DIR,
+      emptyOutDir: true,
+      copyPublicDir: false,
+      minify: isProduction ? 'esbuild' : false,
+      sourcemap: !isProduction,
+      assetsDir: 'bundles',
+      rollupOptions: {
+        input: {
+          main: path.join(ROOT_DIR, 'main.js'),
+          'physics-worker': path.join(ROOT_DIR, 'physics-worker.js'),
+          sw: path.join(ROOT_DIR, 'sw.js'),
+        },
+        output: {
+          entryFileNames: ({ name }) => {
+            const extension = isProduction ? '.min.js' : '.js';
+            return name === 'sw' ? `sw${extension}` : `bundles/${name}${extension}`;
+          },
+          chunkFileNames: isProduction ? 'bundles/[name].min.js' : 'bundles/[name].js',
+        },
+      },
+    },
+  });
+
+  copyStaticFiles(demo, mode);
+  console.log(`Build succeeded: dist/index.html (${demo}, ${mode})`);
 }
+
+main().catch((error) => {
+  console.error('Build failed:', error);
+  process.exitCode = 1;
+});

@@ -148,7 +148,9 @@ Open `http://localhost:3000/` in a modern WebGL 2.0 browser.
 ### Scripts
 - `npm run dev` — Starts the Node HTTP & WebSocket server (`server.js`) on port `3000`.
 - `npm run start` — Starts the production Node server (`server.js`).
-- `npm run build` — Copies web runtime assets and modules into `dist/` (`build.js`).
+- `npm run build` / `npm run build:prod` — Bundles and minifies the MOBA app into `dist/`; JavaScript bundles use `.min.js` filenames.
+- `npm run build:dev` — Bundles the MOBA app without minification and includes source maps.
+- Add `-- --demo=pong` (or another supported demo) to either build command to select a demo, for example `npm run build:prod -- --demo=pong`.
 - `npm run lint` — Runs `node --check` syntax validation across all JavaScript modules in `src/`, `api/`, `maps/`, and root scripts.
 
 ---
