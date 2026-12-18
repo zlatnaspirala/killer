@@ -6,7 +6,8 @@ Killer is a browser-native ES-module 3D rendering, physics, audio, and multiplay
 
 <img src="https://raw.githubusercontent.com/zlatnaspirala/killer/refs/heads/main/logo.jpeg" width="320" />
 
-Live Workbench: https://killer-engine.ai.studio/
+MOBA is main game template:
+Live Workbench: https://forestofhollow.ai.studio
 
 ---
 
