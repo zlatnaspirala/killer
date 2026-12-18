@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as viteBuild } from 'vite';
-import { DEMO_BUILD_TARGETS } from './src/app/DemoRegistry.js';
+import { DEMO_BUILD_TARGETS } from './demos/DemoRegistry.js';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(ROOT_DIR, 'dist');

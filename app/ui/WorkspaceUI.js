@@ -1,7 +1,7 @@
 /** Project Workspace: Scene Hierarchy, Object Inspector, Materials, Post-Processing & Physics UI */
 import { FILAMENT_MATERIALS_CATALOG } from "../../maps/index.js";
-import { DEMO_SCENES } from '../app/DemoRegistry.js';
-import { getPhysicsWorkerUrl } from '../core/physicsWorkerUrl.js';
+import { DEMO_SCENES } from '../../demos/DemoRegistry.js';
+import { getPhysicsWorkerUrl } from '../../demos/physicsWorkerUrl.js';
 import {
   normalizeDemoId,
   isFpsDemo,
@@ -11,7 +11,7 @@ import {
   isSlidingPuzzleDemo,
   isPlinkoDemo,
   isRouletteDemo
-} from "../core/DemoRegistry.js";
+} from "../../demos/demoIds.js";
 
 export class WorkspaceUIExtension {
   populateUnifiedSelects() {

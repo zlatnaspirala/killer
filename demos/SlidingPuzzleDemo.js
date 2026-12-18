@@ -1,4 +1,4 @@
-import { killer } from "../index.js";
+import { killer } from "../src/index.js";
 import { registerExtension } from './registerExtension.js';
 
 export class SlidingPuzzleDemoExtension {

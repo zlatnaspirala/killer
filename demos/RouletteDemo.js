@@ -1,6 +1,7 @@
-import { killer } from "../index.js";
+import { killer } from "../src/index.js";
+import { FILAMENT_MATERIALS_CATALOG } from "../maps/index.js";
 import { registerExtension } from './registerExtension.js';
-import { getPhysicsWorkerUrl } from '../src/core/physicsWorkerUrl.js';
+import { getPhysicsWorkerUrl } from './physicsWorkerUrl.js';
 
 export class RouletteDemoExtension {
   activateDemo({ camSelect, isMobile } = {}) {
@@ -3254,7 +3255,7 @@ export class RouletteDemoExtension {
     const torusRough = torusEnt ? torusEnt.roughness : 0.03;
     const torusMetal = torusEnt ? torusEnt.metallic : 0.85;
     const torusMatKey = torusEnt ? torusEnt.materialKey : "obsidian";
-    const torusMat = torusMatKey && killer.FILAMENT_MATERIALS_CATALOG[torusMatKey];
+    const torusMat = torusMatKey && FILAMENT_MATERIALS_CATALOG[torusMatKey];
     const torusMatType = torusMat ? torusMat.matTypeId : 0;
 
     // ==========================================

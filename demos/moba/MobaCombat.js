@@ -1,4 +1,5 @@
-import { killer } from "../../index.js";
+import { killer } from "../../src/index.js";
+import { globalForestLayoutEngine } from "./ProceduralGeometryFactory.js";
 import { registerExtension } from '../registerExtension.js';
 
 export class MobaCombatExtension {
@@ -109,7 +110,7 @@ export class MobaCombatExtension {
       const rx = ox + nx * t;
       const ry = oy + ny * t;
       const rz = oz + nz * t;
-      const groundH = killer.globalForestLayoutEngine ? killer.globalForestLayoutEngine.getTerrainHeight(rx, rz) : 0.0;
+      const groundH = globalForestLayoutEngine ? globalForestLayoutEngine.getTerrainHeight(rx, rz) : 0.0;
       if (ry <= groundH) {
         // Binary search refinement for sub-millimeter landing accuracy
         let t0 = t - step, t1 = t;
@@ -118,14 +119,14 @@ export class MobaCombatExtension {
           const mx = ox + nx * midT;
           const my = oy + ny * midT;
           const mz = oz + nz * midT;
-          const mh = killer.globalForestLayoutEngine ? killer.globalForestLayoutEngine.getTerrainHeight(mx, mz) : 0.0;
+          const mh = globalForestLayoutEngine ? globalForestLayoutEngine.getTerrainHeight(mx, mz) : 0.0;
           if (my <= mh) t1 = midT;
           else t0 = midT;
         }
         const finalT = (t0 + t1) * 0.5;
         const fx = ox + nx * finalT;
         const fz = oz + nz * finalT;
-        const fy = killer.globalForestLayoutEngine ? killer.globalForestLayoutEngine.getTerrainHeight(fx, fz) : 0.0;
+        const fy = globalForestLayoutEngine ? globalForestLayoutEngine.getTerrainHeight(fx, fz) : 0.0;
         return [fx, fy, fz];
       }
       t += step;
@@ -137,7 +138,7 @@ export class MobaCombatExtension {
       if (planeT > 0) {
         const fx = ox + nx * planeT;
         const fz = oz + nz * planeT;
-        const fy = killer.globalForestLayoutEngine ? killer.globalForestLayoutEngine.getTerrainHeight(fx, fz) : 0.0;
+        const fy = globalForestLayoutEngine ? globalForestLayoutEngine.getTerrainHeight(fx, fz) : 0.0;
         return [fx, fy, fz];
       }
     }
@@ -676,8 +677,8 @@ export class MobaCombatExtension {
                   if (dist <= radius) {
                     p.hp = Math.min(p.maxHp, p.hp + 25);
                     this.addMobaCombatText(p.pos[0], 2.4, p.pos[2], "+25 💚", "#4ade80");
-                    if (this.spawnMobaGpuParticles) {
-                      this.spawnMobaGpuParticles(p.pos[0], 0.8, p.pos[2], 5, [0.3, 0.9, 0.5, 0.8], 1.2, 5.0, 0.3);
+                    if (this.spawnGpuParticles) {
+                      this.spawnGpuParticles(p.pos[0], 0.8, p.pos[2], 5, [0.3, 0.9, 0.5, 0.8], 1.2, 5.0, 0.3);
                     }
                   }
                 }
@@ -702,8 +703,8 @@ export class MobaCombatExtension {
                 const stats = this.mobaState.heroStats;
                 stats.hp = Math.min(stats.maxHp, stats.hp + 25);
                 this.addMobaCombatText(this.mobaState.currentPos[0], 2.4, this.mobaState.currentPos[2], "+25 💚", "#4ade80");
-                if (this.spawnMobaGpuParticles) {
-                  this.spawnMobaGpuParticles(this.mobaState.currentPos[0], 0.8, this.mobaState.currentPos[2], 5, [0.3, 0.9, 0.5, 0.8], 1.2, 5.0, 0.3);
+                if (this.spawnGpuParticles) {
+                  this.spawnGpuParticles(this.mobaState.currentPos[0], 0.8, this.mobaState.currentPos[2], 5, [0.3, 0.9, 0.5, 0.8], 1.2, 5.0, 0.3);
                 }
               }
             }
@@ -974,12 +975,12 @@ export class MobaCombatExtension {
     });
 
     // Cheap CPU forced GPU particle emission
-    if (this.spawnMobaGpuParticles) {
+    if (this.spawnGpuParticles) {
       if (isSpell) {
-        this.spawnMobaGpuParticles(targetPos[0], 0.9, targetPos[2], 28, [1.0, 0.5, 0.15, 0.9], 3.0, 14.0, 0.6);
+        this.spawnGpuParticles(targetPos[0], 0.9, targetPos[2], 28, [1.0, 0.5, 0.15, 0.9], 3.0, 14.0, 0.6);
       } else {
         // Less effect for normal attack: just 4 small subtle sparks
-        this.spawnMobaGpuParticles(targetPos[0], 0.7, targetPos[2], 4, [1.0, 0.9, 0.7, 0.65], 1.4, 7.0, 0.25);
+        this.spawnGpuParticles(targetPos[0], 0.7, targetPos[2], 4, [1.0, 0.9, 0.7, 0.65], 1.4, 7.0, 0.25);
       }
     }
 

@@ -7,7 +7,7 @@ import {
   isPongDemo,
   isSlidingPuzzleDemo,
   isFpsDemo
-} from "../core/DemoRegistry.js";
+} from "../../demos/demoIds.js";
 
 export class InputControllerExtension {
   preventBrowserZoom() {

@@ -1,4 +1,4 @@
-import { normalizeDemoId } from '../core/DemoRegistry.js';
+import { normalizeDemoId } from './demoIds.js';
 
 const DEMO_DEFINITIONS = [
   { value: 'fps_shooter', path: 'src/systems/FpsArenaSystem.js', name: 'First-Person Shooter & Damage System', html: 'fps_shooter.html' },
@@ -40,13 +40,13 @@ const extensionLoaders = {
       { registerMobaRenderer },
       { registerMobaGame },
     ] = await Promise.all([
-      import('../../demos/moba/MobaHeroData.js'),
-      import('../../demos/moba/MobaShop.js'),
-      import('../../demos/moba/MobaAudio.js'),
-      import('../../demos/moba/MobaEntities.js'),
-      import('../../demos/moba/MobaCombat.js'),
-      import('../../demos/moba/MobaRenderer.js'),
-      import('../../demos/moba/MobaGame.js'),
+      import('./moba/MobaHeroData.js'),
+      import('./moba/MobaShop.js'),
+      import('./moba/MobaAudio.js'),
+      import('./moba/MobaEntities.js'),
+      import('./moba/MobaCombat.js'),
+      import('./moba/MobaRenderer.js'),
+      import('./moba/MobaGame.js'),
     ]);
     return [
       registerMobaHeroData,
@@ -58,12 +58,12 @@ const extensionLoaders = {
       registerMobaGame,
     ];
   },
-  pong: async () => [(await import('../../demos/PongDemo.js')).registerPongDemo],
-  roulette: async () => [(await import('../../demos/RouletteDemo.js')).registerRouletteDemo],
-  plinko: async () => [(await import('../../demos/PlinkoDemo.js')).registerPlinkoDemo],
-  sliding_puzzle: async () => [(await import('../../demos/SlidingPuzzleDemo.js')).registerSlidingPuzzleDemo],
-  bingo: async () => [(await import('../../demos/BingoDemo.js')).registerBingoDemo],
-  slot_machine: async () => [(await import('../../demos/SlotMachineDemo.js')).registerSlotMachineDemo],
+  pong: async () => [(await import('./PongDemo.js')).registerPongDemo],
+  roulette: async () => [(await import('./RouletteDemo.js')).registerRouletteDemo],
+  plinko: async () => [(await import('./PlinkoDemo.js')).registerPlinkoDemo],
+  sliding_puzzle: async () => [(await import('./SlidingPuzzleDemo.js')).registerSlidingPuzzleDemo],
+  bingo: async () => [(await import('./BingoDemo.js')).registerBingoDemo],
+  slot_machine: async () => [(await import('./SlotMachineDemo.js')).registerSlotMachineDemo],
 };
 
 const installerPromises = new Map();

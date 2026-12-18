@@ -1,15 +1,15 @@
 /**
  * Killer Engine — Pure Web JavaScript Entry Point
- * Loads the active demo extension and installs it on this EngineApp instance.
+ * Loads the active demo extension and boots the app host (which subclasses killer.Engine).
  */
-import { EngineApp } from './src/core/EngineApp.js';
-import { loadDemoExtension } from './src/app/DemoRegistry.js';
-import { DEFAULT_DEMO_ID } from './src/core/DemoRegistry.js';
+import { KillerApp } from './app/KillerApp.js';
+import { loadDemoExtension } from './demos/DemoRegistry.js';
+import { DEFAULT_DEMO_ID } from './demos/demoIds.js';
 
 export async function bootEngine() {
   if (window.app) return window.app;
   const installDemoExtension = await loadDemoExtension(DEFAULT_DEMO_ID);
-  return new EngineApp({ installDemoExtension, loadDemoExtension });
+  return new KillerApp({ installDemoExtension, loadDemoExtension });
 }
 
 if (document.readyState === 'loading') {

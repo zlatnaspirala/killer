@@ -14,7 +14,7 @@ Live Workbench: https://killer-engine.ai.studio/
 
 Rather than mixing rendering, math, physics, asset loading, networking, UI overlays, and game rules into one monolithic file, the engine is split into clean ES modules where every module owns a single concern:
 
-- **`main.js`** — Slim bootstrap entry point that instantiates `EngineApp` when the DOM is ready.
+- **`main.js`** — Slim bootstrap entry point that boots `KillerApp` (the app host that subclasses `killer.Engine`) when the DOM is ready.
 - **No C++ toolchain or build step required to run** — Browser ES modules execute natively over Node HTTP/Vite with zero CMake, Emscripten, or WASM compilation steps.
 
 ---
@@ -23,83 +23,62 @@ Rather than mixing rendering, math, physics, asset loading, networking, UI overl
 
 ```text
 .
-├── main.js                           # Slim bootstrap entry point (instantiates EngineApp)
-├── index.js                          # Unified engine root namespace export (`killer` object)
+├── src/                              # ENGINE CORE ONLY — game-agnostic, imports nothing from outside src/
+│   ├── index.js                      # The single public export: `export const killer = { Engine, Mat4, ... }`
+│   ├── core/
+│   │   ├── Engine.js                 # WebGL2 renderer, post-processing, camera, frame loop + overridable hooks
+│   │   └── KillerEngine.js           # Platform tier detection & LOD policy
+│   ├── math/Mat4.js                  # Column-major 4x4 matrix, camera view/projection & vector math
+│   ├── geometry/                     # Primitives.js (torus, knot, cube, sphere, ...) & ObjParser.js
+│   ├── shaders/                      # PBR, wireframe/normals/hologram, billboard, sky & post-process GLSL
+│   ├── loaders/GLBLoader.js          # Generic glTF 2.0 / GLB mesh + skeletal animation + skinning
+│   ├── systems/                      # CollisionSystem.js (capsule/AABB/sphere), GpuParticleSystem.js
+│   └── net/                          # NetworkManager, transports (WebSocket/WebRTC/Geckos/OpenVidu/Kurento), network.config.js
+│
+├── app/                              # App host (NOT engine): DOM, UI, input, audio
+│   ├── KillerApp.js                  # class KillerApp extends killer.Engine — wires UI, input, demos, FPS arena
+│   ├── ui/                           # ConsoleTerminalUI, InputController, ShowroomUI, WorkspaceUI
+│   └── audio/                        # RetroSoundSynth, WebSpeechAnnouncer
+│
+├── demos/                            # Demos & game code — `import { killer } from '../src/index.js'`
+│   ├── DemoRegistry.js               # Demo catalog, lazy extension loaders & build targets
+│   ├── demoIds.js                    # Demo id normalization & predicates
+│   ├── physicsWorkerUrl.js           # Physics worker URL (injected by build.js)
+│   ├── registerExtension.js
+│   ├── SlidingPuzzleDemo.js / PlinkoDemo.js / RouletteDemo.js / PongDemo.js / BingoDemo.js / SlotMachineDemo.js
+│   ├── RoulettePrograms.js           # Roulette felt/actor GL programs
+│   ├── common/ModelAssets.js         # Soldier / monster / hero / tower / gun model loading
+│   ├── studio/StudioRenderer.js      # PBR matrix, trefoil studio & single-material scenes
+│   ├── fps/                          # FpsArenaSystem.js (weapons, bots, pickups), FpsRenderer.js
+│   └── moba/                         # Hero data, shop, audio, entities, combat, renderer, game,
+│                                     # ProceduralGeometryFactory (forest layout), SacredGeometryFactory, Hero, MobaAssets
+│
+├── maps/                             # Quake-style maps, materials catalog & item catalog
+├── tools/check-core.mjs              # Enforces the core boundary (see below)
+├── main.js                           # Bootstrap entry point (boots KillerApp)
 ├── physics-worker.js                 # Dedicated Web Worker for rigid-body & analytical physics
-├── server.js                         # Production Node HTTP + WebSocket server (MOBA parties, Roulette backend, WebRTC signaling)
-├── network.config.js                 # Client multiplayer & signaling transport configuration
-├── vite.config.js                    # Vite config mounting api/backend-middleware.js
-├── build.js                          # Vite development and production build entry -> dist/
+├── server.js                         # Node HTTP + WebSocket server (MOBA parties, Roulette backend, WebRTC signaling)
+├── vite.config.js / build.js         # Vite dev & production build -> dist/
 ├── sw.js                             # Service Worker caching heavy .glb / .mp3 assets
-├── api/
-│   └── backend-middleware.js         # Vite dev middleware (/api/health, /api/webrtc/signal, /api/matchmaking/lobby, /ws)
-├── shaders/
-│   ├── pbr.vert.glsl                 # Standalone PBR vertex shader reference
-│   └── pbr.frag.glsl                 # Standalone PBR fragment shader reference
-├── maps/
-│   ├── index.js                      # Map registry, materials catalog & stair generators
-│   ├── catalog.js                    # Elemental & pickup item catalog
-│   ├── q3dm17.js                     # Space arena map geometry, jump pads & spawns
-│   ├── ztn.js                        # Industrial arena map definition
-│   └── utils.js                      # Arena map builder utilities
-├── public/                           # Standalone per-demo HTML pages & shared style.css
-│   ├── moba.html                     # Default MOBA HTML entry
-│   ├── pong.html                     # Retro 3D Arcade Pong HTML entry
-│   ├── roulette.html                 # 3D Physics Roulette HTML entry
-│   ├── plinko.html                   # 3D Plinko Cascade HTML entry
-│   ├── sliding_puzzle.html           # 3D Sliding Puzzle HTML entry
-│   ├── fps_shooter.html              # Quake Arena FPS HTML entry
-│   └── style.css                     # Viewport, HUD, MOBA & workbench styles
-├── demos/                            # Root modular demo extensions (importing { killer } from '../index.js')
-│   ├── SlidingPuzzleDemo.js          # Dynamic UV-split 3D tile puzzle with shuffle & solver state
-│   ├── PlinkoDemo.js                 # Worker-driven pin cascade board with impact rings & trails
-│   ├── RouletteDemo.js               # Synchronized 3D Roulette wheel, physics ball & live countdown
-│   ├── PongDemo.js                   # Retro 3D neon arcade Pong with AI/2P paddles & synth SFX
-│   └── moba/
-│       ├── MobaHeroData.js           # Hero roster (Arissa, Bot, Erika, Monster, Skeletonz, Woman Mobile) & abilities
-│       ├── MobaShop.js               # Gold economy, item shop & potion inventory
-│       ├── MobaAudio.js              # MOBA background music tracks & ability audio cues
-│       ├── MobaEntities.js           # Towers, Nexus, lane creep waves & jungle/forest layout
-│       ├── MobaCombat.js             # Basic attacks, Q/W/E/R spell execution & damage popups
-│       ├── MobaRenderer.js           # 3D lane rendering, spell VFX, minimap & health bars
-│       └── MobaGame.js               # MOBA party lobby, match lifecycle, HUD bindings & win conditions
-└── src/
-    ├── app/
-    │   └── DemoRegistry.js           # App demo catalog, lazy extension loaders & build targets
-    ├── core/
-    │   ├── DemoRegistry.js           # Core demo ID normalization & predicates
-    │   ├── EngineApp.js              # Central WebGL2 render pipeline & subsystem coordinator
-    │   ├── KillerEngine.js           # Platform tier detection & LOD policy
-    │   ├── ProceduralGeometryFactory.js # MOBA forest layout & procedural mesh helpers
-    │   └── SacredGeometryFactory.js  # Sacred & showcase geometric structures
-    ├── math/
-    │   └── Mat4.js                   # Column-major 4x4 matrix, camera view/projection & vector math
-    ├── shaders/
-    │   ├── BillboardShaders.js       # 3D-to-screen billboard sprite & health-bar shaders
-    │   ├── PbrShaders.js             # Cook-Torrance PBR, wireframe, normals, hologram & fast FPS shaders
-    │   ├── PostProcessShaders.js     # Fullscreen post-processing pass (bloom & crepuscular god rays)
-    │   └── SkyShaders.js             # Procedural animated sky dome shader
-    ├── geometry/
-    │   ├── ObjParser.js              # Wavefront .OBJ mesh parser
-    │   └── Primitives.js             # Torus, Trefoil knot, Cube, Sphere, Ring, Disk, Pyramid & SkyDome
-    ├── loaders/
-    │   └── GLBLoader.js              # Binary glTF 2.0 (.glb) mesh, node & skeletal animation parser/skinning
-    ├── audio/
-    │   ├── RetroSoundSynth.js        # Procedural Web Audio API synthesizer for SFX & arcade stingers
-    │   └── WebSpeechAnnouncer.js     # Dual-profile Web Speech API announcer with 4-variant action lines
-    ├── net/
-    │   ├── NetworkManager.js         # Lobby state, peer sync & transport facade
-    │   └── transports/               # WebSocket, WebRTC peer & adapter implementations
-    ├── systems/
-    │   ├── CollisionSystem.js        # Swept capsule kinematics, AABB/sphere world & jump-pad solver
-    │   ├── FpsArenaSystem.js         # FPS weapons, projectile simulation, bot AI & item pickups
-    │   └── GpuParticleSystem.js      # GPU particle emitter & instanced spark/trail renderer
-    └── ui/
-        ├── ConsoleTerminalUI.js      # Engine log stream & backend shell terminal panel
-        ├── InputController.js        # Keyboard, pointer lock, orbit/pan, virtual joystick & canvas clicks
-        ├── ShowroomUI.js             # Showroom controls, debug overlays & status indicators
-        └── WorkspaceUI.js            # Project subtabs, scene hierarchy, demo switcher & GLB/OBJ export
+├── api/                              # Backend middleware
+└── public/                           # Per-demo HTML entries & style.css
 ```
+
+### The core boundary
+
+- `src/` contains **only** engine core. No demos, no game rules, no DOM ids, no asset paths.
+- `src/index.js` exports **one** object, `killer`. Everything outside `src/` talks to the engine through it:
+
+  ```js
+  import { killer } from '../src/index.js';
+  const { Mat4 } = killer;
+  class MyGame extends killer.Engine {
+    updateScene(dt, t)        { /* simulate */ }
+    renderScene(prog, t, dt)  { /* draw   */ }
+  }
+  ```
+- `npm run check:core` (also runs before `npm run build`) fails if `src/` imports anything outside `src/`, or if any file outside `src/` imports a core file other than `src/index.js`.
+
 
 ---
 
@@ -126,13 +105,13 @@ Switch workbench scenes from the top **LIVE** dropdown. Bingo and Slot Machine a
 
 ## Rendering & Physics Highlights
 
-- **WebGL 2.0 Pipeline (`src/core/EngineApp.js` & `src/shaders/`)**:
+- **WebGL 2.0 Pipeline (`src/core/Engine.js` & `src/shaders/`)**:
   - PBR Cook-Torrance GGX / Schlick-Smith shader (`PbrShaders.js`) and fast mobile Blinn-Lambert material mode (`FS_CHEAP_FPS`).
   - Offscreen framebuffer post-processing with thresholded bloom & screen-space crepuscular god rays (`PostProcessShaders.js`).
   - Adaptive Level-of-Detail policy (`KillerEngine.js`) tuned for desktop and mobile GPUs.
 - **Worker-Threaded Physics (`physics-worker.js`)**:
   - Runs simulation loops off the main render thread for Plinko, Roulette wheel/ball dynamics, and collision queries.
-- **Audio & Speech (`src/audio/`)**:
+- **Audio & Speech (`app/audio/`)**:
   - Procedural Web Audio synthesizer (`RetroSoundSynth.js`) with zero external SFX dependencies for UI/combat cues.
   - Web Speech API voice announcer (`WebSpeechAnnouncer.js`) with dual voice profiles and customizable 4-case action voice triggers.
 
@@ -156,7 +135,7 @@ Open `http://localhost:3000/` in a modern WebGL 2.0 browser.
 - `npm run build` / `npm run build:prod` — Bundles and minifies the MOBA app into `dist/`; JavaScript bundles use `.min.js` filenames.
 - `npm run build:dev` — Bundles the MOBA app without minification and includes source maps.
 - Add `-- --demo=pong` (or another supported build target) to either build command to select a page, for example `npm run build:prod -- --demo=pong`.
-- `npm run lint` — Runs `node --check` syntax validation across all JavaScript modules in `src/`, `api/`, `maps/`, and root scripts.
+- `npm run lint` — Runs `node --check` syntax validation across all JavaScript modules in `src/`, `app/`, `demos/`, `api/`, `maps/`, `tools/`, and root scripts.
 
 ---
 

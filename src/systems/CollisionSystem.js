@@ -72,37 +72,6 @@ export class CollisionSystemExtension {
   }
 
 
-  renderCollisionRegister() {
-    const tbody = document.getElementById('collision-register-tbody');
-    if (!tbody) return;
-
-    tbody.innerHTML = '';
-    this.sceneEntities.forEach((ent) => {
-      const row = document.createElement('tr');
-      row.id = `col-row-${ent.id}`;
-      
-      let typeLabel = 'AABB Box';
-      if (ent.collider.includes('Sphere')) typeLabel = 'Sphere';
-      else if (ent.trigger) typeLabel = 'Trigger Zone';
-
-      row.innerHTML = `
-        <td class="font-mono text-cyan-400 font-bold">#${String(ent.id).padStart(2, '0')}</td>
-        <td class="font-semibold text-slate-100">${ent.name}</td>
-        <td><span class="badge-col-type">${typeLabel}</span></td>
-        <td class="font-mono text-slate-300">[${ent.pos.map(v => v.toFixed(1)).join(', ')}]</td>
-        <td class="font-mono text-slate-400">[${ent.scale.map(v => (v*0.5).toFixed(1)).join(', ')}]</td>
-        <td><span class="badge-layer">${ent.layer}</span></td>
-        <td class="text-center">${ent.trigger ? '<span class="text-cyan-400 font-bold">YES</span>' : '<span class="text-slate-500">NO</span>'}</td>
-        <td id="col-status-${ent.id}">
-          <span class="status-pill status-clear">CLEAR</span>
-        </td>
-      `;
-
-      tbody.appendChild(row);
-    });
-  }
-
-
   resolvePlayerCollision(pos, velocity, radius, height) {
     let isGrounded = false;
     let groundContactCount = 0;
@@ -275,10 +244,10 @@ export class CollisionSystemExtension {
         }
       }
 
-      // 3. Iterate through Active Damageable Actors (Monoliths, Drones, Destructible Crates)
-      if (this.damageActors) {
-        for (let j = 0; j < this.damageActors.length; j++) {
-          const actor = this.damageActors[j];
+      // 3. Iterate through dynamic colliders supplied by the game (this.dynamicColliders)
+      if (this.dynamicColliders) {
+        for (let j = 0; j < this.dynamicColliders.length; j++) {
+          const actor = this.dynamicColliders[j];
           if (!actor.alive) continue;
 
           const scaleX = Array.isArray(actor.scale) ? (actor.scale[0] || 1.0) : (typeof actor.scale === 'number' ? actor.scale : 1.0);
@@ -398,11 +367,11 @@ export class CollisionSystemExtension {
 
 }
 
-export function registerCollisionSystem(EngineApp) {
+export function registerCollisionSystem(Target) {
   for (const key of Object.getOwnPropertyNames(CollisionSystemExtension.prototype)) {
     if (key !== "constructor") {
       Object.defineProperty(
-        EngineApp.prototype,
+        Target.prototype,
         key,
         Object.getOwnPropertyDescriptor(CollisionSystemExtension.prototype, key)
       );

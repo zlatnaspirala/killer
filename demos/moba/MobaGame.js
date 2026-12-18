@@ -1,4 +1,6 @@
-import { killer } from "../../index.js";
+import { killer } from "../../src/index.js";
+import { Hero } from "./Hero.js";
+import { globalForestLayoutEngine } from "./ProceduralGeometryFactory.js";
 import { registerExtension } from '../registerExtension.js';
 
 export class MobaGameExtension {
@@ -117,12 +119,12 @@ export class MobaGameExtension {
       },
       spawnTimer: 0.0,
       lobbyHeroes: [
-        new killer.Hero('Arissa', 5.2, 18, 28, 14, 550, 240, 'Ranged Agility Bowmaster', 'Agility Assassin / Ranger', 'Devastates targets from range with deadly arrow streams and blinking maneuvers.', 0),
-        new killer.Hero('Bot', 4.4, 20, 20, 20, 600, 250, 'Support Android / Tactical Bot', 'Defensive Tank / Support', 'Wields high durability and defensive protocols to shield allies and lock down areas.', 1),
-        new killer.Hero('Erika', 4.0, 15, 16, 30, 450, 500, 'Sustained Magical Sorceress', 'Magical Mage / Support', 'Weaves elemental spell cascades to control territory and support allies from afar.', 2),
-        new killer.Hero('Monster', 3.8, 30, 12, 10, 750, 150, 'Heavy Chaos Bruiser / Colossus', 'Melee Heavy Bruiser', 'Smashes through ground lines with massive brute force, shrugging off incoming damage.', 3),
-        new killer.Hero('Skeletonz', 5.0, 22, 26, 12, 520, 200, 'Nimble Swift Blade / Assassin', 'Melee Swift Gladiator', 'Strikes from the shadows with relentless fury and exceptional mobility.', 4),
-        new killer.Hero('Woman Mobile', 4.6, 18, 25, 15, 580, 220, 'Savage Melee Skirmisher', 'Savage Melee Skirmisher', 'Rips through target defense with rapid consecutive slashes and high-speed dashes.', 5)
+        new Hero('Arissa', 5.2, 18, 28, 14, 550, 240, 'Ranged Agility Bowmaster', 'Agility Assassin / Ranger', 'Devastates targets from range with deadly arrow streams and blinking maneuvers.', 0),
+        new Hero('Bot', 4.4, 20, 20, 20, 600, 250, 'Support Android / Tactical Bot', 'Defensive Tank / Support', 'Wields high durability and defensive protocols to shield allies and lock down areas.', 1),
+        new Hero('Erika', 4.0, 15, 16, 30, 450, 500, 'Sustained Magical Sorceress', 'Magical Mage / Support', 'Weaves elemental spell cascades to control territory and support allies from afar.', 2),
+        new Hero('Monster', 3.8, 30, 12, 10, 750, 150, 'Heavy Chaos Bruiser / Colossus', 'Melee Heavy Bruiser', 'Smashes through ground lines with massive brute force, shrugging off incoming damage.', 3),
+        new Hero('Skeletonz', 5.0, 22, 26, 12, 520, 200, 'Nimble Swift Blade / Assassin', 'Melee Swift Gladiator', 'Strikes from the shadows with relentless fury and exceptional mobility.', 4),
+        new Hero('Woman Mobile', 4.6, 18, 25, 15, 580, 220, 'Savage Melee Skirmisher', 'Savage Melee Skirmisher', 'Rips through target defense with rapid consecutive slashes and high-speed dashes.', 5)
       ],
       clickRipples: [],
       vfxBursts: [],
@@ -2338,8 +2340,8 @@ export class MobaGameExtension {
     };
 
     // Initialize Procedural Map Layout & 8 Classic Defensive Towers across all 3 lanes (Halved attack radius)
-    killer.globalForestLayoutEngine.initMapLayout();
-    this.mobaState.towers = killer.globalForestLayoutEngine.towers.map(t => ({
+    globalForestLayoutEngine.initMapLayout();
+    this.mobaState.towers = globalForestLayoutEngine.towers.map(t => ({
       id: t.id,
       team: t.team,
       lane: t.lane,
@@ -2355,11 +2357,11 @@ export class MobaGameExtension {
 
     // Bots deployed across Top, Mid, and Bot lanes (scaled up 1.5x, normalized speeds)
     this.mobaState.players = [
-      { id: 'bot_ally_1', name: 'Bot-Erika', team: 'RED', lane: 'top', selectedHero: 'Erika', hp: 680, maxHp: 680, mp: 500, maxMp: 500, damage: 62, speed: 4.2, baseSpeed: 4.2, initialSpeed: 4.2, initialDamage: 62, initialMaxHp: 680, initialMaxMp: 500, attackRange: 7.0, attackCooldown: 0.85, attackTimer: 0, spellsCooldown: [0, 0, 0, 0], pos: [-49.5, 0, -42.0], isBot: true, isRanged: true, waypoints: killer.globalForestLayoutEngine.getCreepWaypoints('top', 'RED'), waypointIndex: 1, gold: 200, inventory: [], itemBuyCooldown: 3.5, dashCooldown: 0 },
-      { id: 'bot_ally_2', name: 'Bot-Monster', team: 'RED', lane: 'bot', selectedHero: 'Monster', hp: 950, maxHp: 950, mp: 350, maxMp: 350, damage: 78, speed: 4.0, baseSpeed: 4.0, initialSpeed: 4.0, initialDamage: 78, initialMaxHp: 950, initialMaxMp: 350, attackRange: 2.5, attackCooldown: 0.95, attackTimer: 0, spellsCooldown: [0, 0, 0, 0], pos: [-42.0, 0, -49.5], isBot: true, isRanged: false, waypoints: killer.globalForestLayoutEngine.getCreepWaypoints('bot', 'RED'), waypointIndex: 1, gold: 200, inventory: [], itemBuyCooldown: 4.0, dashCooldown: 0 },
-      { id: 'bot_enemy_1', name: 'Bot-Arissa', team: 'BLACK', lane: 'top', selectedHero: 'Arissa', hp: 740, maxHp: 740, mp: 450, maxMp: 450, damage: 65, speed: 4.3, baseSpeed: 4.3, initialSpeed: 4.3, initialDamage: 65, initialMaxHp: 740, initialMaxMp: 450, attackRange: 7.2, attackCooldown: 0.82, attackTimer: 0, spellsCooldown: [0, 0, 0, 0], pos: [49.5, 0, 42.0], isBot: true, isRanged: true, waypoints: killer.globalForestLayoutEngine.getCreepWaypoints('top', 'BLACK'), waypointIndex: 1, gold: 200, inventory: [], itemBuyCooldown: 3.5, dashCooldown: 0 },
-      { id: 'bot_enemy_2', name: 'Bot-Skeletonz', team: 'BLACK', lane: 'bot', selectedHero: 'Skeletonz', hp: 780, maxHp: 780, mp: 380, maxMp: 380, damage: 72, speed: 4.4, baseSpeed: 4.4, initialSpeed: 4.4, initialDamage: 72, initialMaxHp: 780, initialMaxMp: 380, attackRange: 2.5, attackCooldown: 0.85, attackTimer: 0, spellsCooldown: [0, 0, 0, 0], pos: [42.0, 0, 49.5], isBot: true, isRanged: false, waypoints: killer.globalForestLayoutEngine.getCreepWaypoints('bot', 'BLACK'), waypointIndex: 1, gold: 200, inventory: [], itemBuyCooldown: 4.5, dashCooldown: 0 },
-      { id: 'bot_enemy_3', name: 'Bot-Tactician', team: 'BLACK', lane: 'mid', selectedHero: 'Bot', hp: 880, maxHp: 880, mp: 450, maxMp: 450, damage: 75, speed: 4.2, baseSpeed: 4.2, initialSpeed: 4.2, initialDamage: 75, initialMaxHp: 880, initialMaxMp: 450, attackRange: 2.5, attackCooldown: 0.88, attackTimer: 0, spellsCooldown: [0, 0, 0, 0], pos: [48.0, 0, 48.0], isBot: true, isRanged: false, waypoints: killer.globalForestLayoutEngine.getCreepWaypoints('mid', 'BLACK'), waypointIndex: 1, gold: 200, inventory: [], itemBuyCooldown: 4.0, dashCooldown: 0 }
+      { id: 'bot_ally_1', name: 'Bot-Erika', team: 'RED', lane: 'top', selectedHero: 'Erika', hp: 680, maxHp: 680, mp: 500, maxMp: 500, damage: 62, speed: 4.2, baseSpeed: 4.2, initialSpeed: 4.2, initialDamage: 62, initialMaxHp: 680, initialMaxMp: 500, attackRange: 7.0, attackCooldown: 0.85, attackTimer: 0, spellsCooldown: [0, 0, 0, 0], pos: [-49.5, 0, -42.0], isBot: true, isRanged: true, waypoints: globalForestLayoutEngine.getCreepWaypoints('top', 'RED'), waypointIndex: 1, gold: 200, inventory: [], itemBuyCooldown: 3.5, dashCooldown: 0 },
+      { id: 'bot_ally_2', name: 'Bot-Monster', team: 'RED', lane: 'bot', selectedHero: 'Monster', hp: 950, maxHp: 950, mp: 350, maxMp: 350, damage: 78, speed: 4.0, baseSpeed: 4.0, initialSpeed: 4.0, initialDamage: 78, initialMaxHp: 950, initialMaxMp: 350, attackRange: 2.5, attackCooldown: 0.95, attackTimer: 0, spellsCooldown: [0, 0, 0, 0], pos: [-42.0, 0, -49.5], isBot: true, isRanged: false, waypoints: globalForestLayoutEngine.getCreepWaypoints('bot', 'RED'), waypointIndex: 1, gold: 200, inventory: [], itemBuyCooldown: 4.0, dashCooldown: 0 },
+      { id: 'bot_enemy_1', name: 'Bot-Arissa', team: 'BLACK', lane: 'top', selectedHero: 'Arissa', hp: 740, maxHp: 740, mp: 450, maxMp: 450, damage: 65, speed: 4.3, baseSpeed: 4.3, initialSpeed: 4.3, initialDamage: 65, initialMaxHp: 740, initialMaxMp: 450, attackRange: 7.2, attackCooldown: 0.82, attackTimer: 0, spellsCooldown: [0, 0, 0, 0], pos: [49.5, 0, 42.0], isBot: true, isRanged: true, waypoints: globalForestLayoutEngine.getCreepWaypoints('top', 'BLACK'), waypointIndex: 1, gold: 200, inventory: [], itemBuyCooldown: 3.5, dashCooldown: 0 },
+      { id: 'bot_enemy_2', name: 'Bot-Skeletonz', team: 'BLACK', lane: 'bot', selectedHero: 'Skeletonz', hp: 780, maxHp: 780, mp: 380, maxMp: 380, damage: 72, speed: 4.4, baseSpeed: 4.4, initialSpeed: 4.4, initialDamage: 72, initialMaxHp: 780, initialMaxMp: 380, attackRange: 2.5, attackCooldown: 0.85, attackTimer: 0, spellsCooldown: [0, 0, 0, 0], pos: [42.0, 0, 49.5], isBot: true, isRanged: false, waypoints: globalForestLayoutEngine.getCreepWaypoints('bot', 'BLACK'), waypointIndex: 1, gold: 200, inventory: [], itemBuyCooldown: 4.5, dashCooldown: 0 },
+      { id: 'bot_enemy_3', name: 'Bot-Tactician', team: 'BLACK', lane: 'mid', selectedHero: 'Bot', hp: 880, maxHp: 880, mp: 450, maxMp: 450, damage: 75, speed: 4.2, baseSpeed: 4.2, initialSpeed: 4.2, initialDamage: 75, initialMaxHp: 880, initialMaxMp: 450, attackRange: 2.5, attackCooldown: 0.88, attackTimer: 0, spellsCooldown: [0, 0, 0, 0], pos: [48.0, 0, 48.0], isBot: true, isRanged: false, waypoints: globalForestLayoutEngine.getCreepWaypoints('mid', 'BLACK'), waypointIndex: 1, gold: 200, inventory: [], itemBuyCooldown: 4.0, dashCooldown: 0 }
     ];
 
     // Track creep buff multipliers per team & lane (+30% when team destroys a tower on that road)

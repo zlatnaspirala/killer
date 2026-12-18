@@ -1,4 +1,5 @@
-import { killer } from "../../index.js";
+import { killer } from "../../src/index.js";
+import { globalForestLayoutEngine } from "./ProceduralGeometryFactory.js";
 import { registerExtension } from '../registerExtension.js';
 
 export class MobaRendererExtension {
@@ -716,15 +717,15 @@ export class MobaRendererExtension {
 
     // 0.1b Render Road Trotoar From Rocks (Stone curb sidewalk lining both sides of the roads)
     const trotoarMesh = this.mobaBoulderMesh || this.meshBuffers[1];
-    if (trotoarMesh && killer.globalForestLayoutEngine.roadTrotoarRocks && killer.globalForestLayoutEngine.roadTrotoarRocks.length > 0) {
+    if (trotoarMesh && globalForestLayoutEngine.roadTrotoarRocks && globalForestLayoutEngine.roadTrotoarRocks.length > 0) {
       gl.bindVertexArray(trotoarMesh.vao);
       if (progInfo.uMatType) gl.uniform1i(progInfo.uMatType, 0); // Simple rock color, not procedural mat!
       if (progInfo.uRoughness) gl.uniform1f(progInfo.uRoughness, 0.85);
       if (progInfo.uMetallic) gl.uniform1f(progInfo.uMetallic, 0.02);
 
       const maxTrotoarDistSq = (isCheapMat ? 38.0 : 56.0) ** 2;
-      for (let i = 0; i < killer.globalForestLayoutEngine.roadTrotoarRocks.length; i++) {
-        const rk = killer.globalForestLayoutEngine.roadTrotoarRocks[i];
+      for (let i = 0; i < globalForestLayoutEngine.roadTrotoarRocks.length; i++) {
+        const rk = globalForestLayoutEngine.roadTrotoarRocks[i];
         const dx = rk.x - camX, dz = rk.z - camZ;
         if (dx * dx + dz * dz > maxTrotoarDistSq) continue; // Distance culling
 
@@ -749,7 +750,7 @@ export class MobaRendererExtension {
     const pineMesh = this.mobaPineCanopyMesh || this.meshBuffers[0];
     const boulderMesh = this.mobaBoulderMesh || this.meshBuffers[1];
 
-    if (killer.globalForestLayoutEngine.trees && killer.globalForestLayoutEngine.trees.length > 0) {
+    if (globalForestLayoutEngine.trees && globalForestLayoutEngine.trees.length > 0) {
       if (!this._mobaColorBuf) this._mobaColorBuf = new Float32Array(3);
       const maxTreeDistSq = (isCheapMat ? 38.0 : 54.0) ** 2;
 
@@ -759,8 +760,8 @@ export class MobaRendererExtension {
         if (progInfo.uRoughness) gl.uniform1f(progInfo.uRoughness, 0.85);
         if (progInfo.uMetallic) gl.uniform1f(progInfo.uMetallic, 0.0);
 
-        for (let i = 0; i < killer.globalForestLayoutEngine.trees.length; i++) {
-          const t = killer.globalForestLayoutEngine.trees[i];
+        for (let i = 0; i < globalForestLayoutEngine.trees.length; i++) {
+          const t = globalForestLayoutEngine.trees[i];
           const dx = t.x - camX, dz = t.z - camZ;
           if (dx * dx + dz * dz > maxTreeDistSq) continue; // Distance culling
 
@@ -788,8 +789,8 @@ export class MobaRendererExtension {
       const sharpBranchesMesh = this.mobaSharpBranchesMesh || this.mobaOakCanopyMesh;
       const sharpSpireMesh = this.mobaSharpSpireBranchesMesh || this.mobaPineCanopyMesh || sharpBranchesMesh;
 
-      for (let i = 0; i < killer.globalForestLayoutEngine.trees.length; i++) {
-        const t = killer.globalForestLayoutEngine.trees[i];
+      for (let i = 0; i < globalForestLayoutEngine.trees.length; i++) {
+        const t = globalForestLayoutEngine.trees[i];
         const dx = t.x - camX, dz = t.z - camZ;
         if (dx * dx + dz * dz > maxTreeDistSq) continue; // Distance culling
 
@@ -859,7 +860,7 @@ export class MobaRendererExtension {
       if (progInfo.uMatType) gl.uniform1i(progInfo.uMatType, 0);
 
       // Draw Procedural Underbrush Boulders
-      if (boulderMesh && killer.globalForestLayoutEngine.boulders) {
+      if (boulderMesh && globalForestLayoutEngine.boulders) {
         gl.bindVertexArray(boulderMesh.vao);
         if (progInfo.uMatType) gl.uniform1i(progInfo.uMatType, 0); // Simple clean rock color, let dynamic lighting give depth!
         if (progInfo.uRoughness) gl.uniform1f(progInfo.uRoughness, 0.88);
@@ -870,8 +871,8 @@ export class MobaRendererExtension {
         }
 
         const maxBoulderDistSq = (isCheapMat ? 26.0 : 42.0) ** 2;
-        for (let i = 0; i < killer.globalForestLayoutEngine.boulders.length; i++) {
-          const b = killer.globalForestLayoutEngine.boulders[i];
+        for (let i = 0; i < globalForestLayoutEngine.boulders.length; i++) {
+          const b = globalForestLayoutEngine.boulders[i];
           const dx = b.x - camX, dz = b.z - camZ;
           if (dx * dx + dz * dz > maxBoulderDistSq) continue; // Distance culling
 
@@ -891,11 +892,11 @@ export class MobaRendererExtension {
       const cloverMesh = this.mobaCloverMesh;
       const curvedMesh = this.mobaGrassMesh || pineMesh;
 
-      if (killer.globalForestLayoutEngine.grass) {
+      if (globalForestLayoutEngine.grass) {
         const swayTime = timestamp * 0.0022;
         const maxGrassDistSq = (isCheapMat ? 14.0 : 34.0) ** 2;
         const grassStride = isCheapMat ? 6 : 1; // In cheap material mode, sample 1/6 of tufts for high mobile FPS
-        const grassList = killer.globalForestLayoutEngine.grass;
+        const grassList = globalForestLayoutEngine.grass;
 
         for (let i = 0; i < grassList.length; i += grassStride) {
           const g = grassList[i];
@@ -940,7 +941,7 @@ export class MobaRendererExtension {
 
       // Draw Blooming Wildflower Clusters throughout the forest
       const flowerMesh = this.mobaWildflowerMesh;
-      if (flowerMesh && killer.globalForestLayoutEngine.wildFlowers) {
+      if (flowerMesh && globalForestLayoutEngine.wildFlowers) {
         gl.bindVertexArray(flowerMesh.vao);
         if (progInfo.uRoughness) gl.uniform1f(progInfo.uRoughness, 0.85);
         if (progInfo.uMetallic) gl.uniform1f(progInfo.uMetallic, 0.0);
@@ -948,8 +949,8 @@ export class MobaRendererExtension {
 
         const maxFlowerDistSq = (isCheapMat ? 18.0 : 38.0) ** 2;
         const flowerStride = isCheapMat ? 2 : 1;
-        for (let i = 0; i < killer.globalForestLayoutEngine.wildFlowers.length; i += flowerStride) {
-          const f = killer.globalForestLayoutEngine.wildFlowers[i];
+        for (let i = 0; i < globalForestLayoutEngine.wildFlowers.length; i += flowerStride) {
+          const f = globalForestLayoutEngine.wildFlowers[i];
           const dx = f.x - camX, dz = f.z - camZ;
           if (dx * dx + dz * dz > maxFlowerDistSq) continue;
 
@@ -973,15 +974,15 @@ export class MobaRendererExtension {
 
       // Draw Floating Water Lilies and Lotus Blossoms on the river
       const lilyMesh = this.mobaWaterLilyMesh;
-      if (lilyMesh && killer.globalForestLayoutEngine.waterLilies) {
+      if (lilyMesh && globalForestLayoutEngine.waterLilies) {
         gl.bindVertexArray(lilyMesh.vao);
         if (progInfo.uRoughness) gl.uniform1f(progInfo.uRoughness, 0.6);
         if (progInfo.uMetallic) gl.uniform1f(progInfo.uMetallic, 0.05);
 
         const maxLilyDistSq = (isCheapMat ? 18.0 : 40.0) ** 2;
         const lilyStride = isCheapMat ? 2 : 1;
-        for (let i = 0; i < killer.globalForestLayoutEngine.waterLilies.length; i += lilyStride) {
-          const l = killer.globalForestLayoutEngine.waterLilies[i];
+        for (let i = 0; i < globalForestLayoutEngine.waterLilies.length; i += lilyStride) {
+          const l = globalForestLayoutEngine.waterLilies[i];
           const dx = l.x - camX, dz = l.z - camZ;
           if (dx * dx + dz * dz > maxLilyDistSq) continue;
 
@@ -1006,7 +1007,7 @@ export class MobaRendererExtension {
 
       // Draw Wetland River Reeds & Cattails along riverbanks
       const reedMesh = this.mobaRiverReedMesh;
-      if (reedMesh && killer.globalForestLayoutEngine.riverReeds) {
+      if (reedMesh && globalForestLayoutEngine.riverReeds) {
         gl.bindVertexArray(reedMesh.vao);
         if (progInfo.uMatType) gl.uniform1i(progInfo.uMatType, 19);
         if (progInfo.uRoughness) gl.uniform1f(progInfo.uRoughness, 0.9);
@@ -1014,8 +1015,8 @@ export class MobaRendererExtension {
         const reedTime = timestamp * 0.0018;
         const maxReedDistSq = (isCheapMat ? 18.0 : 40.0) ** 2;
         const reedStride = isCheapMat ? 2 : 1;
-        for (let i = 0; i < killer.globalForestLayoutEngine.riverReeds.length; i += reedStride) {
-          const r = killer.globalForestLayoutEngine.riverReeds[i];
+        for (let i = 0; i < globalForestLayoutEngine.riverReeds.length; i += reedStride) {
+          const r = globalForestLayoutEngine.riverReeds[i];
           const dx = r.x - camX, dz = r.z - camZ;
           if (dx * dx + dz * dz > maxReedDistSq) continue;
 
@@ -1038,14 +1039,14 @@ export class MobaRendererExtension {
 
       // Draw Neutral Riverbank Frogs (with hop & breathing animation)
       const frogMesh = this.mobaFrogMesh;
-      if (frogMesh && killer.globalForestLayoutEngine.frogs) {
+      if (frogMesh && globalForestLayoutEngine.frogs) {
         gl.bindVertexArray(frogMesh.vao);
         if (progInfo.uRoughness) gl.uniform1f(progInfo.uRoughness, 0.7);
         if (progInfo.uMetallic) gl.uniform1f(progInfo.uMetallic, 0.0);
 
         const maxFrogDistSq = (isCheapMat ? 22.0 : 36.0) ** 2;
-        for (let i = 0; i < killer.globalForestLayoutEngine.frogs.length; i++) {
-          const fr = killer.globalForestLayoutEngine.frogs[i];
+        for (let i = 0; i < globalForestLayoutEngine.frogs.length; i++) {
+          const fr = globalForestLayoutEngine.frogs[i];
           const dx = fr.x - camX, dz = fr.z - camZ;
           if (dx * dx + dz * dz > maxFrogDistSq) continue;
 
@@ -1085,7 +1086,7 @@ export class MobaRendererExtension {
     }
 
     // Draw Procedural Ravens (Perched on high sharp branches/stones & soaring in the sky)
-    if (killer.globalForestLayoutEngine.ravens && killer.globalForestLayoutEngine.ravens.length > 0) {
+    if (globalForestLayoutEngine.ravens && globalForestLayoutEngine.ravens.length > 0) {
       this.drawMobaRavens(progInfo, camX, camZ, timestamp, isCheapMat);
     }
 

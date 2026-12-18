@@ -1,4 +1,4 @@
-import { NetworkConfig } from '../../network.config.js';
+import { NetworkConfig } from './network.config.js';
 import { WebSocketTransport } from './transports/WebSocketTransport.js';
 import { WebRTCPeerTransport } from './transports/WebRTCPeerTransport.js';
 import { OpenViduAdapter } from './transports/OpenViduAdapter.js';
@@ -74,14 +74,11 @@ export class NetworkManager {
 
     this.activeTransport.on('ping', (pingMs) => this.emit('ping', pingMs));
     this.activeTransport.on('playerTransform', (data) => this.emit('playerTransform', data));
-    this.activeTransport.on('playerFire', (data) => this.emit('playerFire', data));
-    this.activeTransport.on('worldElevator', (data) => this.emit('worldElevator', data));
-    this.activeTransport.on('worldTeleport', (data) => this.emit('worldTeleport', data));
     this.activeTransport.on('binary', (buf) => this.handleBinaryPacket(buf));
 
     // Bind any dynamically subscribed custom events
     for (const event of this.eventListeners.keys()) {
-      if (!['status', 'ping', 'playerTransform', 'playerFire', 'worldElevator', 'worldTeleport', 'binary'].includes(event)) {
+      if (!['status', 'ping', 'playerTransform', 'binary'].includes(event)) {
         this.activeTransport.on(event, (data) => this.emit(event, data));
       }
     }
@@ -139,35 +136,6 @@ export class NetworkManager {
     }
   }
 
-  sendFire(origin, direction, weaponType) {
-    if (!this.activeTransport) return;
-    this.activeTransport.send('playerFire', {
-      id: this.localPlayerId,
-      origin,
-      dir: direction,
-      weapon: weaponType,
-      t: performance.now()
-    });
-  }
-
-  sendElevatorState(elevatorId, posY, movingUp) {
-    if (!this.activeTransport) return;
-    this.activeTransport.send('worldElevator', {
-      id: elevatorId,
-      y: posY,
-      up: movingUp
-    });
-  }
-
-  sendTeleportEvent(portalId, targetPos) {
-    if (!this.activeTransport) return;
-    this.activeTransport.send('worldTeleport', {
-      portalId,
-      target: targetPos,
-      playerId: this.localPlayerId
-    });
-  }
-
   send(event, payload) {
     if (this.activeTransport && this.activeTransport.connected) {
       return this.activeTransport.send(event, payload);
@@ -192,7 +160,7 @@ export class NetworkManager {
   on(event, callback) {
     if (!this.eventListeners.has(event)) {
       this.eventListeners.set(event, []);
-      if (this.activeTransport && !['status', 'ping', 'playerTransform', 'playerFire', 'worldElevator', 'worldTeleport', 'binary'].includes(event)) {
+      if (this.activeTransport && !['status', 'ping', 'playerTransform', 'binary'].includes(event)) {
         this.activeTransport.on(event, (data) => this.emit(event, data));
       }
     }

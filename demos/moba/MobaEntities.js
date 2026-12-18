@@ -1,4 +1,5 @@
-import { killer } from "../../index.js";
+import { killer } from "../../src/index.js";
+import { globalForestLayoutEngine } from "./ProceduralGeometryFactory.js";
 import { registerExtension } from '../registerExtension.js';
 
 export class MobaEntitiesExtension {
@@ -15,8 +16,8 @@ export class MobaEntitiesExtension {
     const lanes = ['top', 'mid', 'bot'];
 
     lanes.forEach(lane => {
-      const redWaypoints = killer.globalForestLayoutEngine.getCreepWaypoints(lane, 'RED');
-      const blackWaypoints = killer.globalForestLayoutEngine.getCreepWaypoints(lane, 'BLACK');
+      const redWaypoints = globalForestLayoutEngine.getCreepWaypoints(lane, 'RED');
+      const blackWaypoints = globalForestLayoutEngine.getCreepWaypoints(lane, 'BLACK');
 
       // 4 RED Creeps per lane (3 lanes * 4 = 12 RED creeps total)
       const redBuff = (this.mobaState.laneCreepBuffs.RED && this.mobaState.laneCreepBuffs.RED[lane]) || 1.0;
@@ -92,11 +93,11 @@ export class MobaEntitiesExtension {
     if (!pos) return;
 
     // 1. Resolve procedural forest tree collisions (tightly fitted to tree trunk dimensions)
-    killer.globalForestLayoutEngine.resolveTreeCollisions(pos, radius);
+    globalForestLayoutEngine.resolveTreeCollisions(pos, radius);
 
     // 1b. Resolve procedural forest stone / boulder collisions against characters
-    if (killer.globalForestLayoutEngine.resolveBoulderCollisions) {
-      killer.globalForestLayoutEngine.resolveBoulderCollisions(pos, radius);
+    if (globalForestLayoutEngine.resolveBoulderCollisions) {
+      globalForestLayoutEngine.resolveBoulderCollisions(pos, radius);
     }
 
     // 2. Solid obstacles in arena (Active Trons and Defensive Towers)
@@ -228,7 +229,7 @@ export class MobaEntitiesExtension {
     }
 
     const maxRavenDistSq = (isCheapMat ? 40.0 : 68.0) ** 2;
-    const ravens = killer.globalForestLayoutEngine.ravens;
+    const ravens = globalForestLayoutEngine.ravens;
 
     for (let i = 0; i < ravens.length; i++) {
       const r = ravens[i];
@@ -387,9 +388,9 @@ export class MobaEntitiesExtension {
     // 1. Update corpse-feasting ravens (swooping to dead bodies, pecking, eating, scattering on respawn)
     this.updateCorpseRavens(dt, performance.now());
 
-    if (!killer.globalForestLayoutEngine.ravens || killer.globalForestLayoutEngine.ravens.length === 0) return;
+    if (!globalForestLayoutEngine.ravens || globalForestLayoutEngine.ravens.length === 0) return;
 
-    const ravens = killer.globalForestLayoutEngine.ravens;
+    const ravens = globalForestLayoutEngine.ravens;
     const playerPos = (this.mobaState && this.mobaState.currentPos) || [0, 0, 0];
 
     // Gather positions of active characters (player hero, bots, creeps) to trigger startled raven flight

@@ -107,7 +107,7 @@ export class GpuParticleSystemExtension {
     gl.bindVertexArray(null);
   }
 
-  spawnMobaGpuParticles(x, y, z, count, color = [1.0, 0.7, 0.2, 1.0], speed = 2.5, size = 12.0, life = 0.5, spreadY = 1.0) {
+  spawnGpuParticles(x, y, z, count, color = [1.0, 0.7, 0.2, 1.0], speed = 2.5, size = 12.0, life = 0.5, spreadY = 1.0) {
     if (!this._gpuParticleSystemInitialized) this.initGpuParticleSystem();
     if (!this._gpuParticles) return;
 
@@ -132,38 +132,6 @@ export class GpuParticleSystemExtension {
       p.a = color[3] !== undefined ? color[3] : 1.0;
       p.size = size * (0.7 + Math.random() * 0.6);
       p.life = life * (0.6 + Math.random() * 0.7);
-      p.maxLife = p.life;
-    }
-  }
-
-  spawnSkyBallParticleShower(x, z, radius = 5.2, count = 80, color = [0.35, 0.9, 1.0, 0.45]) {
-    if (!this._gpuParticleSystemInitialized) this.initGpuParticleSystem();
-    if (!this._gpuParticles) return;
-
-    for (let c = 0; c < count; c++) {
-      const p = this._gpuParticles[this._gpuParticleNextIdx];
-      this._gpuParticleNextIdx = (this._gpuParticleNextIdx + 1) % this.MAX_GPU_PARTICLES;
-
-      const r = Math.sqrt(Math.random()) * radius * 0.92;
-      const th = Math.random() * Math.PI * 2;
-      const px = x + Math.cos(th) * r;
-      const pz = z + Math.sin(th) * r;
-      const py = 7.5 + Math.random() * 5.0; // Cascading from high in the sky
-
-      p.active = true;
-      p.x = px;
-      p.y = py;
-      p.z = pz;
-      // Tumbling / cascading down from the sky with soft air turbulence
-      p.vx = (Math.random() - 0.5) * 1.6;
-      p.vy = -5.0 - Math.random() * 4.0;
-      p.vz = (Math.random() - 0.5) * 1.6;
-      p.r = color[0] !== undefined ? color[0] : 0.35;
-      p.g = color[1] !== undefined ? color[1] : 0.9;
-      p.b = color[2] !== undefined ? color[2] : 1.0;
-      p.a = color[3] !== undefined ? Math.min(0.45, color[3]) : 0.40; // High transparency for ethereal magic
-      p.size = 8.0 + Math.random() * 9.0; // Small glowing ball particles
-      p.life = 0.9 + Math.random() * 0.6;
       p.maxLife = p.life;
     }
   }
@@ -244,11 +212,11 @@ export class GpuParticleSystemExtension {
 
 }
 
-export function registerGpuParticleSystem(EngineApp) {
+export function registerGpuParticleSystem(Target) {
   for (const key of Object.getOwnPropertyNames(GpuParticleSystemExtension.prototype)) {
     if (key !== "constructor") {
       Object.defineProperty(
-        EngineApp.prototype,
+        Target.prototype,
         key,
         Object.getOwnPropertyDescriptor(GpuParticleSystemExtension.prototype, key)
       );

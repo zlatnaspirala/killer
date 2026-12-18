@@ -19,7 +19,9 @@
     "slot_machine": "node build.js --demo=slot_machine",
     "glb_character": "node build.js --demo=glb_character",
     "fps_shooter": "node build.js --demo=fps_shooter",
-    "lint": "find src demos api maps -name '*.js' -print0 | xargs -0 -n1 node --check && node --check main.js index.js server.js build.js physics-worker.js network.config.js vite.config.js sw.js"
+    "lint": "find src app demos api maps tools -name '*.js' -o -name '*.mjs' | xargs -n1 node --check && node --check main.js server.js build.js physics-worker.js vite.config.js sw.js",
+    "check:core": "node tools/check-core.mjs",
+    "prebuild": "node tools/check-core.mjs"
   },
   "dependencies": {
     "ws": "^8.16.0"

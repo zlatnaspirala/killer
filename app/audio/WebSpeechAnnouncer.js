@@ -1,4 +1,4 @@
-import { normalizeDemoId } from "../core/DemoRegistry.js";
+import { normalizeDemoId } from "../../demos/demoIds.js";
 
 export const VOICE_PROFILES = {
   narrator: {

@@ -1,7 +1,7 @@
 /** First-Person Arena Shooter, Quake Map Loader, Pickups, Damage & AI Bots */
-import { Mat4 } from "../math/Mat4.js";
+import { killer } from "../../src/index.js";
 import { MAP_DEFINITIONS, QUAKE_MAP_DEFINITIONS, ELEMENTAL_ITEMS_CATALOG } from "../../maps/index.js";
-import { globalNetworkManager } from "../net/NetworkManager.js";
+const { globalNetworkManager, Mat4 } = killer;
 import {
   normalizeDemoId,
   isSlidingPuzzleDemo,
@@ -9,7 +9,7 @@ import {
   isRouletteDemo,
   isFpsDemo,
   isMobaDemo
-} from "../core/DemoRegistry.js";
+} from "../demoIds.js";
 
 export class FpsArenaExtension {
   initMapSettingsWorkspace() {
@@ -1053,7 +1053,7 @@ export class FpsArenaExtension {
 
     // Broadcast fire event to Free-Area FFA multiplayer peers
     if (this.fpsGameMode === 'multiplayer' && this.net) {
-      this.net.sendFire(origin, dir, this.weaponConfig.type);
+      this.net.send('playerFire', { id: this.net.localPlayerId, origin, dir, weapon: this.weaponConfig.type, t: performance.now() });
     }
 
     this.log(`Fired ${this.weaponConfig.name} [Speed: ${this.weaponConfig.speed}m/s, DMG: ${proj.damage.toFixed(0)}${isQuad ? ' (QUAD x4!)' : ''}]`, "info");
@@ -2192,7 +2192,7 @@ export class FpsArenaExtension {
         this.log(`Teleported via "${tp.name}" to [${target.join(', ')}]`, "success");
 
         // Broadcast teleport event across network transport
-        if (this.net) this.net.sendTeleportEvent(tp.id, target);
+        if (this.net) this.net.send('worldTeleport', { portalId: tp.id, target, playerId: this.net.localPlayerId });
       }
     });
   }
