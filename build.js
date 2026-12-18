@@ -52,7 +52,7 @@ function copyStaticFiles(demo, mode) {
   const bundlePath = mode === 'production'
     ? './bundles/main.min.js'
     : './bundles/main.js';
-  const serviceWorkerPath = mode === 'production' ? '/sw.min.js' : '/sw.js';
+  const serviceWorkerPath = mode === 'production' ? './sw.min.js' : './sw.js';
   const builtHtml = html.replace(
     /<script\s+type="module"\s+src="main\.js"><\/script>/,
     `<script type="module" src="${bundlePath}"></script>`
