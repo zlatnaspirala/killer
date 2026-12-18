@@ -2,12 +2,13 @@
 
 **Pure Web JavaScript WebGL2 3D Engine — Modular Single Responsibility Architecture**
 
-Killer is a browser-native ES-module 3D rendering, physics, audio, and multiplayer game engine built directly on **WebGL 2.0**, **GLSL ES shaders**, **Web Workers**, **Web Audio / Web Speech**, and **WebSockets / WebRTC**, running on a lightweight **Node.js** backend.
+Killer is a browser-native ES-module 3D rendering, physics, audio, and multiplayer game engine built directly on **WebGL 2.0**, **GLSL ES shaders**, **Web Workers**, **Web Audio / Web Speech**, and **WebSockets / WebRTC**, running on a lightweight **Node.js** backend.Done with google studio ai and claude ai.
 
 <img src="https://raw.githubusercontent.com/zlatnaspirala/killer/refs/heads/main/logo.jpeg" width="320" />
 
-MOBA is main game template:
-Live Workbench: https://forestofhollow.ai.studio
+### MOBA is main game template:
+
+### Live Workbench: https://forestofhollow.ai.studio
 
 ---
 
