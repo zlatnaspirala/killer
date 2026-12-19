@@ -2,6 +2,10 @@
 
 **Pure Web JavaScript WebGL2 3D Engine — Modular Single Responsibility Architecture**
 
+Performance before everything. Killer JS engine is not classic library.
+Lib supports better full custom solutions. Is is most powerfull but also
+you need to be aware of all parts of program.
+
 Killer is a browser-native ES-module 3D rendering, physics, audio, and multiplayer game engine built directly on **WebGL 2.0**, **GLSL ES shaders**, **Web Workers**, **Web Audio / Web Speech**, and **WebSockets / WebRTC**, running on a lightweight **Node.js** backend.Done with google studio ai and claude ai.
 
 <img src="https://raw.githubusercontent.com/zlatnaspirala/killer/refs/heads/main/logo.jpeg" width="320" />
