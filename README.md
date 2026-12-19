@@ -12,7 +12,12 @@ Killer is a browser-native ES-module 3D rendering, physics, audio, and multiplay
 
 ### MOBA is main game template:
 
-### Live Workbench: https://forestofhollow.ai.studio
+### Live Workbench:
+
+https://forestofhollow.ai.studio
+
+https://zlatnaspirala.github.io/killer
+
 
 ---
 
